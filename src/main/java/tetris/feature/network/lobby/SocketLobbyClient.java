@@ -250,7 +250,7 @@ public final class SocketLobbyClient implements LobbyClient {
         PeerLink link = activeLink;
         LobbySnapshot next = snapshot.selectConfig(config);
         publish(next);
-        sendOrDisconnect(link, MatchPayloads.configMessage(config, Math.toIntExact(next.configRevision())));
+        sendCurrent(link, MatchPayloads.configMessage(config, Math.toIntExact(next.configRevision())));
     }
 
     @Override
@@ -262,7 +262,7 @@ public final class SocketLobbyClient implements LobbyClient {
         }
         PeerLink link = activeLink;
         publish(next);
-        if (!sendOrDisconnect(link, LobbyPayloads.readyMessage(Math.toIntExact(next.configRevision()), ready))) {
+        if (!sendCurrent(link, LobbyPayloads.readyMessage(Math.toIntExact(next.configRevision()), ready))) {
             return;
         }
         if (next.role() == Role.HOST) {
@@ -481,7 +481,7 @@ public final class SocketLobbyClient implements LobbyClient {
         if (handle != null) handle.close();
     }
 
-    /** nonce를 하나 늘려 PING을 보낸다. 보내지 못하면 연결을 끊고 false */
+    /** nonce를 하나 늘려 PING을 보낸다. 연결이 이미 닫혔으면 false */
     private boolean sendPing(PeerLink link) {
         long nonce = ++heartbeatNonce;
         if (pendingPings.size() >= MAX_PENDING_PINGS) {
@@ -494,7 +494,7 @@ public final class SocketLobbyClient implements LobbyClient {
         long sentNanos = System.nanoTime();
         // 보낸 시각을 이쪽 메모리에 남긴다. PONG의 sentAtNanos는 상대가 만든 값이라 쓰지 않는다 (#188 후속)
         pendingPings.put(nonce, new SentPing(clock.nowMillis(), sentNanos));
-        return sendOrDisconnect(link, new ControlPayloads.Ping(nonce, sentNanos).message());
+        return sendCurrent(link, new ControlPayloads.Ping(nonce, sentNanos).message());
     }
 
     /** 이 PC가 저장한 송신 시각부터 PONG이 돌아온 시각까지. 두 PC 시계를 맞출 필요가 없다 (#188 후속) */
@@ -536,15 +536,9 @@ public final class SocketLobbyClient implements LobbyClient {
         }
     }
 
-    private boolean sendOrDisconnect(PeerLink link, Message message) {
-        if (activeLink != link) {
-            return false;
-        }
-        if (!link.send(message)) {
-            terminateConnectionWithHealth(link, LinkHealth.Status.LOST);
-            return false;
-        }
-        return true;
+    private boolean sendCurrent(PeerLink link, Message message) {
+        // 실패한 송신은 onClosed가 처리한다. 먼저 도착해 디스패처에 대기 중인 LEAVE를 버리면 안 된다.
+        return activeLink == link && link.send(message);
     }
 
     private void syncHealthFromConnection() {
@@ -603,7 +597,7 @@ public final class SocketLobbyClient implements LobbyClient {
         String generatedMatchId = UUID.randomUUID().toString();
         int rev = Math.toIntExact(snapshot.configRevision());
         currentMatchId = generatedMatchId;
-        if (!sendOrDisconnect(link, LobbyPayloads.startMessage(generatedMatchId, rev))) {
+        if (!sendCurrent(link, LobbyPayloads.startMessage(generatedMatchId, rev))) {
             return;
         }
         publish(new LobbySnapshot(
@@ -779,7 +773,7 @@ public final class SocketLobbyClient implements LobbyClient {
                 }
                 case PING -> {
                     ControlPayloads.Ping ping = ControlPayloads.Ping.from(message.payload());
-                    sendOrDisconnect(link, ping.pong());
+                    sendCurrent(link, ping.pong());
                 }
                 case PONG -> {
                     ControlPayloads.Ping pong = ControlPayloads.Ping.from(message.payload());

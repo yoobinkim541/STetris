@@ -275,6 +275,122 @@ class BattleMainFrameTest {
         }
     }
 
+    @Test void internetRoomKeepsBothWindowsInSyncThroughRematchAndNormalExit() throws Exception {
+        var relay = new tetris.relay.RelayServer(0, tetris.relay.RelayLimits.DEFAULT, System::nanoTime,
+                new java.security.SecureRandom());
+        relay.start();
+        String main = tetris.feature.network.relay.InternetRelay.MAIN_PROPERTY;
+        String fallback = tetris.feature.network.relay.InternetRelay.FALLBACK_PROPERTY;
+        String previousMain = System.setProperty(main, "127.0.0.1:" + relay.localPort());
+        String previousFallback = System.setProperty(fallback, "ws://127.0.0.1:1/relay");
+        MainFrame[] frames = new MainFrame[2];
+        P2pLobbyController[] lobby = new P2pLobbyController[2];
+        try {
+            SwingUtilities.invokeAndWait(() -> {
+                for (int i = 0; i < 2; i++) {
+                    var recent = new JsonRecentPeerRepository(directory.resolve("internet-recent" + i + ".json"));
+                    frames[i] = new MainFrame(new Settings(), new Scoreboard(java.util.List.of()),
+                            new JsonSettingsRepository(directory.resolve("internet-settings" + i + ".json")),
+                            new JsonScoreboardRepository(directory.resolve("internet-scores.json")),
+                            LocalBattleClient::new, () -> MainFrame.socketLobby(recent));
+                    frames[i].setVisible(true);
+                    frames[i].openP2pLobby();
+                    try { lobby[i] = (P2pLobbyController) field(frames[i], "p2p"); }
+                    catch (Exception e) { throw new RuntimeException(e); }
+                }
+                var panel = lobby[0].panel();
+                frames[0].validate();
+                lobbyMouse(frames[0], panel, "btn-create", java.awt.event.MouseEvent.MOUSE_PRESSED, 0.5);
+                lobbyMouse(frames[0], panel, "mode", java.awt.event.MouseEvent.MOUSE_MOVED, 0.75);
+                assertEquals("mode", panel.selectedId(), "pointer reaches the mode selector through Stage");
+                shot(frames[0], "stetris-online-mode-hover");
+                lobbyMouse(frames[0], panel, "mode", java.awt.event.MouseEvent.MOUSE_PRESSED, 0.75);
+                assertEquals(tetris.relay.RelayRoomMode.ITEM, panel.listedMode());
+                panel.prepareCreate("실제 1대1", false, panel.listedMode());
+                lobbyMouse(frames[0], panel, "btn-make", java.awt.event.MouseEvent.MOUSE_PRESSED, 0.5);
+            });
+            var code = java.util.regex.Pattern.compile("방 코드 ([A-Z0-9]{3}-[A-Z0-9]{3})");
+            until("room code", () -> code.matcher(lobby[0].panel().statusText()).find());
+            SwingUtilities.invokeAndWait(() -> {
+                var found = code.matcher(lobby[0].panel().statusText());
+                assertTrue(found.find());
+                lobby[1].joinInternet(found.group(1));
+            });
+            until("both configured over the internet relay", () -> lobby[0].snapshot().config() != null
+                    && lobby[1].snapshot().config() != null);
+            SwingUtilities.invokeAndWait(() -> { lobby[0].toggleReady(); lobby[1].toggleReady(); });
+            until("both playing over the internet relay", () -> field(frames[0], "currentScreen") == MainFrame.Screen.BATTLE
+                    && field(frames[1], "currentScreen") == MainFrame.Screen.BATTLE);
+            var client = new java.util.concurrent.atomic.AtomicReference<BattleClient>();
+            SwingUtilities.invokeAndWait(() -> {
+                try {
+                    client.set((BattleClient) field(field(frames[0], "battleController"), "client"));
+                    client.get().send(new PlayerCommand(PlayerId.ONE, tetris.feature.setting.GameAction.QUIT, true, 0));
+                } catch (Exception e) { throw new RuntimeException(e); }
+            });
+            until("forfeit result on both", () -> field(frames[0], "currentScreen") == MainFrame.Screen.P2P_RESULT
+                    && field(frames[1], "currentScreen") == MainFrame.Screen.P2P_RESULT);
+            var rematch = MainFrame.class.getDeclaredMethod("rematchP2p");
+            rematch.setAccessible(true);
+            SwingUtilities.invokeAndWait(() -> {
+                try { rematch.invoke(frames[1]); rematch.invoke(frames[0]); }
+                catch (Exception e) { throw new RuntimeException(e); }
+            });
+            until("both playing the rematch", () -> lobby[0].snapshot().state() == tetris.feature.network.lobby.LobbySnapshot.State.PLAYING
+                    && lobby[1].snapshot().state() == tetris.feature.network.lobby.LobbySnapshot.State.PLAYING
+                    && field(field(frames[0], "battleController"), "client") != client.get());
+            until("top-out result on both", () -> {
+                if (field(frames[0], "currentScreen") == MainFrame.Screen.BATTLE) {
+                    var host = (BattleClient) field(field(frames[0], "battleController"), "client");
+                    host.send(new PlayerCommand(PlayerId.ONE, tetris.feature.setting.GameAction.HARD_DROP, true, 0));
+                    host.send(new PlayerCommand(PlayerId.ONE, tetris.feature.setting.GameAction.HARD_DROP, false, 1));
+                }
+                return field(frames[0], "currentScreen") == MainFrame.Screen.P2P_RESULT
+                        && field(frames[1], "currentScreen") == MainFrame.Screen.P2P_RESULT;
+            });
+            SwingUtilities.invokeAndWait(() -> {
+                try {
+                    var hostResult = (BattleResultPanel) field(frames[0], "onlineResultPanel");
+                    var guestResult = (BattleResultPanel) field(frames[1], "onlineResultPanel");
+                    assertTrue(hostResult.getSummaryText().endsWith("패배 · 블록 쌓임"), hostResult.getSummaryText());
+                    assertTrue(guestResult.getSummaryText().endsWith("승리! · 블록 쌓임"), guestResult.getSummaryText());
+                    var back = MainFrame.class.getDeclaredMethod("backToP2pLobby");
+                    back.setAccessible(true);
+                    back.invoke(frames[0]);
+                    back.invoke(frames[1]);
+                    assertEquals(MainFrame.Screen.P2P_LOBBY, field(frames[0], "currentScreen"));
+                    assertEquals(MainFrame.Screen.P2P_LOBBY, field(frames[1], "currentScreen"));
+                    lobby[0].toggleReady();
+                    lobby[1].toggleReady();
+                } catch (Exception e) { throw new RuntimeException(e); }
+            });
+            until("both in the third match", () -> field(frames[0], "currentScreen") == MainFrame.Screen.BATTLE
+                    && field(frames[1], "currentScreen") == MainFrame.Screen.BATTLE);
+            SwingUtilities.invokeAndWait(frames[0]::dispose);
+            until("guest back in lobby after host exits", () -> field(frames[1], "currentScreen") == MainFrame.Screen.P2P_LOBBY
+                    && lobby[1].snapshot().state() == tetris.feature.network.lobby.LobbySnapshot.State.INITIAL
+                    && lobby[1].health().status() != tetris.feature.network.lobby.LinkHealth.Status.NORMAL);
+            SwingUtilities.invokeAndWait(() -> assertEquals(tetris.feature.network.lobby.LinkHealth.Status.PEER_LEFT,
+                    lobby[1].health().status(), lobby[1].panel().statusText()));
+        } finally {
+            SwingUtilities.invokeAndWait(() -> { for (var frame : frames) if (frame != null) frame.dispose(); });
+            relay.close();
+            if (previousMain == null) System.clearProperty(main); else System.setProperty(main, previousMain);
+            if (previousFallback == null) System.clearProperty(fallback); else System.setProperty(fallback, previousFallback);
+        }
+    }
+
+    private static void lobbyMouse(MainFrame frame, P2pLobbyPanel panel, String id, int event, double fractionX) {
+        var stage = (tetris.ui.input.Stage) frame.getContentPane();
+        var bounds = panel.hitScreenBounds(id);
+        assertFalse(bounds.isEmpty(), id);
+        var point = stage.paintTransform().transform(new java.awt.geom.Point2D.Double(
+                bounds.x + bounds.width * fractionX, bounds.getCenterY()), null);
+        stage.dispatchEvent(new java.awt.event.MouseEvent(stage, event, System.currentTimeMillis(), 0,
+                (int) Math.round(point.getX()), (int) Math.round(point.getY()), 1, false,
+                event == java.awt.event.MouseEvent.MOUSE_PRESSED ? java.awt.event.MouseEvent.BUTTON1 : java.awt.event.MouseEvent.NOBUTTON));
+    }
+
     /** S9-B1: 세 모드 모두 메뉴에서 실제 엔진으로 진입하고, 결과까지 가도 스코어보드 파일이 그대로다 */
     @Test void everyLocalModeReachesItsResultWithoutTouchingTheScoreboardFile() throws Exception {
         Path scoreFile = directory.resolve("modes-scores.json");

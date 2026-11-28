@@ -15,7 +15,7 @@ public class Messages {
     private static final Map<String, String> TEXT = new HashMap<>();
 
     static {
-        TEXT.put("app.title", "SE Tetris");
+        TEXT.put("app.title", "STetris");
 
         TEXT.put("menu.start", "게임 시작 (솔로)");
         TEXT.put("menu.item", "아이템 모드");

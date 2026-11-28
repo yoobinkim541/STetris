@@ -23,7 +23,7 @@ public final class LobbyChrome {
     public record RoomRow(String id, String name, String modeLabel, boolean privateRoom, int players) {
     }
 
-    public record View(Page page, List<RoomRow> rooms, String selectedId, String createName, boolean createPublic,
+    public record View(Page page, List<RoomRow> rooms, String selectedId, String editingId, String createName, boolean createPublic,
                        String modeLabel, String codeText, String port, String address, String recentLabel,
                        boolean recentEnabled, String status, boolean error, String roomCode, String roomTitle,
                        String peerLine, String readyLine, boolean hostCanEditMode, String readyLabel, String backLabel) {
@@ -354,6 +354,7 @@ public final class LobbyChrome {
             boolean internet = hit.id().equals("tab-net");
             boolean on = (internet && view.page() != Page.LAN) || (!internet && view.page() == Page.LAN);
             UiKit.paintButton(g, on || selected, box.x, box.y, box.width, box.height, false, UiKit.pulse());
+            if (selected) UiKit.paintArrow(g, box.x + 10, (int) box.getCenterY(), 8, false, 0.5f);
             int capPad = Math.max(24, Math.min(36, box.width / 6));
             Rectangle inner = new Rectangle(box.x + capPad, box.y + 3, Math.max(20, box.width - capPad * 2), Math.max(12, box.height - 6));
             String label = internet ? "인터넷 방 목록" : "같은 LAN";
@@ -394,8 +395,15 @@ public final class LobbyChrome {
             return;
         }
         UiKit.paintGlassCapsule(g, box.x, box.y, box.width, box.height);
+        if (selected) {
+            g.setColor(UiKit.CYAN);
+            g.setStroke(new java.awt.BasicStroke(3f));
+            g.drawRoundRect(box.x + 1, box.y + 1, box.width - 3, box.height - 3, box.height, box.height);
+            g.setStroke(new java.awt.BasicStroke(1f));
+        }
+        if (hit.id().equals(view.editingId())) return;
         g.setFont(hit.id().equals("field-port") || hit.id().equals("field-code") ? GameTheme.digits(Math.max(16, unit))
-                : GameTheme.text(Math.max(14, unit - 1), false));
+                : GameTheme.text(Math.max(14, unit - 1), selected));
         g.setColor(Color.WHITE);
         String value = fieldText(hit.id(), view);
         Rectangle hole = new Rectangle(box.x + 18, box.y + 3, Math.max(24, box.width - 36), Math.max(12, box.height - 6));

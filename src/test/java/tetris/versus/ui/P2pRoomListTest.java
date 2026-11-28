@@ -74,6 +74,63 @@ class P2pRoomListTest {
         controller.close();
     }
 
+    @Test
+    void clickingModeAfterTypingKeepsTheTitleAndHighlightsTheModeField() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            ScriptedRelay relay = new ScriptedRelay();
+            try (var controller = controller(relay)) {
+                P2pLobbyPanel panel = controller.panel();
+                panel.setPreferredSize(new java.awt.Dimension(640, 760));
+                panel.setSize(640, 760);
+                click(panel, "btn-create");
+                click(panel, "field-name");
+                ((javax.swing.JTextField) panel.getComponent(0)).setText("금요일 한 판");
+
+                var mode = panel.hitScreenBounds("mode");
+                int x = mode.x + mode.width - 30, y = (int) mode.getCenterY();
+                int edge = (int) mode.getCenterX();
+                int before = colorAt(panel, edge, mode.y + 1);
+                panel.dispatchEvent(mouse(panel, MouseEvent.MOUSE_MOVED, x, y));
+                assertEquals("mode", panel.selectedId());
+                assertTrue(before != colorAt(panel, edge, mode.y + 1), "the mode field visibly highlights");
+                panel.dispatchEvent(mouse(panel, MouseEvent.MOUSE_PRESSED, x, y));
+                assertEquals(tetris.relay.RelayRoomMode.ITEM, panel.listedMode());
+                assertEquals("금요일 한 판", panel.createName());
+            }
+        });
+    }
+
+    @Test
+    void clickingJoinSubmitsTheEditedPrivateRoomCode() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            ScriptedRelay relay = new ScriptedRelay();
+            try (var controller = controller(relay)) {
+                P2pLobbyPanel panel = controller.panel();
+                panel.setPreferredSize(new java.awt.Dimension(640, 760));
+                panel.setSize(640, 760);
+                panel.setRooms(List.of(new InternetRelay.ListedRoom(0, "메인", "B", "비공개", "item", true, 1)));
+                click(panel, "room-0");
+                click(panel, "field-code");
+                ((javax.swing.JTextField) panel.getComponent(0)).setText("K7QM2X");
+                click(panel, "btn-join-code");
+                assertTrue(relay.sent.stream().anyMatch(text -> text.contains("\"code\":\"K7QM2X\"")), relay.sent.toString());
+            }
+        });
+    }
+
+    private static int colorAt(P2pLobbyPanel panel, int x, int y) {
+        var image = new java.awt.image.BufferedImage(panel.getWidth(), panel.getHeight(), java.awt.image.BufferedImage.TYPE_INT_RGB);
+        var g = image.createGraphics();
+        try { panel.paint(g); } finally { g.dispose(); }
+        return image.getRGB(x, y);
+    }
+
+    private static void click(P2pLobbyPanel panel, String id) {
+        var box = panel.hitScreenBounds(id);
+        assertTrue(!box.isEmpty(), id);
+        panel.dispatchEvent(mouse(panel, MouseEvent.MOUSE_PRESSED, (int) box.getCenterX(), (int) box.getCenterY()));
+    }
+
     private static P2pLobbyController controller(ScriptedRelay relay) {
         return new P2pLobbyController(new P2pLobbyControllerTest.FakeLobby(), new P2pLobbyControllerTest.Nav(),
                 () -> 50123, List::of, List::of,

@@ -42,7 +42,7 @@
 | `card/luck.png` | gpt-image-2, Codex CLI 내장 | 2026-11-20 | 장식 카드 프레임, 클로버와 황금 블록. 글자 없음 | 300×450 맞춤, PNG |
 | `card/sweep.png` | gpt-image-2, Codex CLI 내장 | 2026-11-20 | 장식 카드 프레임, 수정 빗자루. 글자 없음 | 300×450 맞춤, PNG |
 | `card/back.png` | gpt-image-2, Codex CLI 내장 | 2026-11-20 | 같은 카드의 뒷면, 대칭 수정 문양. 글자 없음 | 300×450 맞춤, PNG |
-| `ui/logo.png` | gpt-image-2, Codex CLI 내장 | 2026-11-20 | 빛나는 수정 블록으로 만든 SE TETRIS 로고, 투명 배경 | 960×360 맞춤, PNG |
+| `ui/logo.png` | Black Han Sans, Pillow | 2026-11-28 | STetris 글자에 청록·보라 수정 면과 발광을 합성 | 960×360 투명 PNG. README 배너는 이 로고와 기존 배경·보스를 합성 |
 | `ui/board-crown.png` | gpt-image-2, Codex CLI 내장 | 2026-11-21 | 보드 위에 앉는 수정 산맥과 작은 성. 글자 없음 | 480×128, #00FF00 크로마키·디스필, PNG |
 | `ui/gem-tile.png` | gpt-image-2, Codex CLI 내장 | 2026-11-21 | 무채색 다면 보석 타일. 팔레트 곱색용, 글자 없음 | 40×40, 채도 0, PNG |
 | `ui/frame-cyan.png` | gpt-image-2, Codex CLI 내장 | 2026-11-21 | 청록 수정 네온 프레임. 모서리 장식, 곧은 레일, 글자 없음 | 256×256, 9슬라이스 64px, 가운데 투명, 팔레트 256 |
