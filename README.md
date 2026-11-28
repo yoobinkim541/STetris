@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/banner.jpg" alt="SE TETRIS — 크리스털 밤하늘 아래, 블록으로 보스와 싸우는 테트리스" width="100%">
+<h1><img src="docs/images/banner.jpg" alt="STetris — 크리스털 밤하늘 아래, 블록으로 보스와 싸우는 테트리스" width="100%"></h1>
 
 **혼자 쌓고, 둘이 겨루고, 함께 보스를 쓰러뜨리는 테트리스**<br>
 Java 21 · Swing · 일반 / 아이템 / 대전 / 온라인 / 보스 레이드
@@ -12,7 +12,7 @@ Java 21 · Swing · 일반 / 아이템 / 대전 / 온라인 / 보스 레이드
 
 ### [▶ 게임 받기 (JAR)](https://github.com/yoobinkim541/STetris/releases/download/v0.6.0-challenge.6/SE-Tetris.jar) · [Windows 실행 파일 (ZIP)](https://github.com/yoobinkim541/STetris/releases/download/v0.6.0-challenge.6/SE-Tetris-windows.zip)
 
-<sub>JAR은 Java 21 이상에서 더블클릭, ZIP은 Java 없이 압축을 풀고 <code>SE Tetris.exe</code> 실행 · 기말 평가는 <a href="#평가-빌드-v050">평가 빌드 v0.5.0</a></sub>
+<sub>기존 공개 빌드: JAR은 Java 21 이상에서 더블클릭, ZIP은 압축을 풀고 <code>SE Tetris.exe</code> 실행 · 기말 평가는 <a href="#평가-빌드-v050">평가 빌드 v0.5.0</a></sub>
 
 </div>
 
@@ -75,7 +75,7 @@ flowchart LR
 
 - **데미지**: 한 번에 지운 줄이 많을수록 강하다. 콤보, T-스핀, 금테 **럭키 블록**이 들어간 줄(크리티컬 ×2)이 데미지를 키운다
 - **보스의 반격**: 정해진 조각 수마다 패턴을 쓴다. 다음 패턴과 남은 조각 수는 보스 아래 예고 띠에 미리 나온다
-- **필살기**: 게이지가 100이 되면 R(협동 P2는 Enter). 협동은 두 사람이 1.5초 안에 함께 눌러야 터진다
+- **필살기**: 게이지가 100이 되면 R. 같은 PC에서 협동할 때만 P1의 R과 P2의 Enter를 1.5초 안에 함께 누른다
 - **단계**: 보스를 잡을 때마다 Lv +1, HP ×1.3, 공격 주기는 짧아진다. 보스는 4종을 한 바퀴 돌아야 다시 나온다
 - **협동 규칙**: 보스 소개는 두 사람이 모두 넘겨야 끝나고, 보상 카드는 두 사람이 각자 한 장씩 고른다
 
@@ -155,7 +155,7 @@ flowchart LR
 | **인터넷 방** | 온라인 대전 → 방 만들기(공개·비공개, 모드 선택) → 친구는 방 목록에서 고르거나 방 코드로 입장 |
 | **같은 LAN** | 호스트가 IP를 알려 주고 상대가 입력. 최근 접속 주소 5개는 목록에서 고른다. 호스트는 TCP 47123 포트 허용 |
 
-- 모드는 방장이 대기실에서 고르고(클릭 또는 ←/→), 두 사람이 모두 **게임 시작**을 누르면 시작한다
+- 방장은 모드 칸의 왼쪽·오른쪽을 클릭하거나 ←/→로 모드를 고른다. 두 사람이 모두 **게임 시작**을 누르면 시작한다
 - 대전과 레이드(협동·레이스) 모두 온라인으로 할 수 있다. **두 사람이 같은 버전**을 써야 연결된다
 
 ## ✨ 그 밖의 기능
@@ -179,7 +179,7 @@ java -jar SE-Tetris.jar        # JAR (Java 21 이상)
 .\gradlew.bat run              # 소스에서 바로 실행
 ```
 
-ZIP은 압축을 모두 풀고 `SE Tetris/SE Tetris.exe`를 실행한다. Java 런타임이 들어 있어 따로 설치할 필요가 없다.
+소스에서 새로 빌드한 ZIP은 압축을 풀고 `STetris/STetris.exe`를 실행한다. 위에 링크한 기존 릴리스는 `SE Tetris/SE Tetris.exe`다. 둘 다 Java 런타임이 들어 있다.
 
 ## 평가 빌드 v0.5.0
 
@@ -319,4 +319,4 @@ CI는 Linux 테스트·커버리지와 Windows 인수·패키징·EXE 실행을 
 
 **Team 6** — 김유빈 · 심재윤 · 심규민
 
-feature/fix 브랜치에서 develop으로 PR을 만들고 리뷰 후 병합한다. main은 배포용이다. 보스·카드·배경 그림은 gpt-image-2(Codex CLI)로 만들었고, 효과음·배경음은 팀 스크립트로 합성했다. 글꼴은 Black Han Sans · Do Hyeon · Orbitron(SIL OFL 1.1). 자세한 출처는 [CREDITS.md](CREDITS.md).
+변경은 feature/fix 브랜치에서 PR을 만들고 리뷰 후 병합한다. `main`은 배포용이다. 보스·카드·배경 그림은 gpt-image-2(Codex CLI)로 만들었고, 효과음·배경음은 팀 스크립트로 합성했다. 글꼴은 Black Han Sans · Do Hyeon · Orbitron(SIL OFL 1.1). 자세한 출처는 [CREDITS.md](CREDITS.md).

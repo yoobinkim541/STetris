@@ -1,5 +1,5 @@
 param(
-    [string]$Executable = 'build/jpackage/image-v2/SE Tetris/SE Tetris.exe',
+    [string]$Executable = 'build/jpackage/image-v2/STetris/STetris.exe',
     [ValidateRange(1, [long]::MaxValue)][long]$MaxInstalledBytes = 500000000
 )
 $ErrorActionPreference = 'Stop'

@@ -16,9 +16,7 @@ import java.util.Objects;
 import javax.swing.BorderFactory;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
-import javax.swing.JComponent;
 import javax.swing.JTextField;
-import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.Timer;
 import tetris.feature.network.NetworkDefaults;
@@ -87,7 +85,6 @@ public final class P2pLobbyPanel extends JPanel {
     private java.util.function.Consumer<String> clipboard = P2pLobbyPanel::copyToSystemClipboard;
     private boolean createPublic = true;
     private int createModeIndex;
-    private String codePromptFor;
     private String status = "";
     private String ready = "";
     private String peer = "";
@@ -331,18 +328,20 @@ public final class P2pLobbyPanel extends JPanel {
 
     /** 클릭은 Enter와 같다. 글자 칸만 포커스를 받고, 나머지는 패널 포커스를 유지한다. ◀ 값 ▶ 칸은 왼쪽 절반이 이전, 오른쪽 절반이 다음 */
     private void press(MouseEvent e) {
+        if (e.getButton() != MouseEvent.BUTTON1) return;
         Hit hit = hitAt(e);
         if (hit == null) return;
+        commitEditor(false);
         selectedId = hit.id();
-        if (hit.text()) openEditor(hit);
-        else if (isChoice(hit.id())) {
-            closeEditor();
-            Point virtual = space().toVirtual(e.getX(), e.getY());
-            cycle(virtual.x < hit.bounds().getCenterX() ? -1 : 1, hit.id());
-            requestFocusInWindow();
+        if (hit.text()) {
+            openEditor(hit);
         } else {
-            closeEditor();
-            activate(hit.id());
+            if (isChoice(hit.id())) {
+                Point virtual = space().toVirtual(e.getX(), e.getY());
+                cycle(virtual.x < hit.bounds().getCenterX() ? -1 : 1, hit.id());
+            } else {
+                activate(hit.id());
+            }
             requestFocusInWindow();
         }
         e.consume();
@@ -459,8 +458,6 @@ public final class P2pLobbyPanel extends JPanel {
     }
 
     private void submitCode() {
-        codeField.setText(codePromptFor == null ? editor.getText() : codeField.getText());
-        if (editing != null) codeField.setText(editor.getText());
         joinInternetButton.doClick();
     }
 
@@ -472,7 +469,6 @@ public final class P2pLobbyPanel extends JPanel {
     private void openCode(String roomName) {
         roomTitle = roomName == null ? "" : roomName;
         page = Page.CODE;
-        codePromptFor = roomName;
         selectedId = "field-code";
     }
 
@@ -574,7 +570,7 @@ public final class P2pLobbyPanel extends JPanel {
         }
         String recent = recentBox.getSelectedItem() instanceof String text && !text.isEmpty() ? text : "최근 IP";
         String shownMode = page == Page.WAITING ? modeLabelOf(modeBox.getSelectedItem(), listedMode()) : listedMode().label();
-        return new View(page, rows, selectedId, createName, createPublic, shownMode,
+        return new View(page, rows, selectedId, editing, createName, createPublic, shownMode,
                 codeField.getText(), portField.getText(), addressField.getText(), recent, recentBox.isEnabled(),
                 status.isEmpty() ? hintFor(page) : status, error, internetRoom,
                 roomTitle, peer, ready, modeBox.isEnabled(), readyButton.getText(), backButton.getText());

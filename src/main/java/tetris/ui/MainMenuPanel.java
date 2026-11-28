@@ -13,7 +13,7 @@ import tetris.ui.fx.GameSounds;
 import tetris.ui.fx.StarfieldBackground;
 import tetris.ui.theme.UiKit;
 
-/** 시작 메뉴: SE Tetris 제목 + 메뉴 항목 (게임 시작 / 설정 / 스코어보드 / 게임 종료). 기존 LandingScreen + MenuScreen 통합. */
+/** STetris 시작 메뉴. 기존 LandingScreen과 MenuScreen을 합친 화면이다. */
 public class MainMenuPanel extends JPanel {
     private final List<MenuItem> items;
     private final List<String> warnings = new ArrayList<>();

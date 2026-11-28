@@ -122,8 +122,8 @@ $buildInfoJson = $buildInfo | ConvertTo-Json -Depth 3
 
 # ── 6) README.txt ──────────────────────────────────────────────────
 $readme = @(
-    "SE Tetris 평가 빌드 $shortCommit ($branch)",
-    '1. SE-Tetris-windows.zip 압축을 풀고 "SE Tetris\SE Tetris.exe"를 실행합니다 (JRE 포함, Java 설치 불필요).',
+    "STetris 평가 빌드 $shortCommit ($branch)",
+    '1. SE-Tetris-windows.zip 압축을 풀고 "STetris\STetris.exe"를 실행합니다 (JRE 포함, Java 설치 불필요).',
     '2. 두 PC를 같은 서브넷에 두고 호스트가 대전 대기를 열면, 클라이언트가 호스트 IP로 접속합니다.',
     '3. 네트워크 절차·장애 대응·방화벽 예외는 docs/req3/evaluation-network-guide.md 를 따릅니다.',
     '',
