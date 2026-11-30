@@ -10,6 +10,7 @@ import java.util.Set;
 /**
  * 기능 - 키(VK 코드) 매핑과 변경 검증 (KEY-1~6). 기존 ControlKeySet / ControlKeyChange 흡수.
  * 불변식: 기능마다 지정 가능한 키를 가지며 서로 겹치지 않는다 (KEY-3). 이를 깨는 변경은 적용하지 않는다.
+ * 홀드의 기본 키 Shift만 예외로, 지정 가능한 키 목록(KEY-1)에는 없지만 홀드에는 쓸 수 있다.
  */
 public class KeyMap {
     public enum AssignResult { OK, UNCHANGED, RESERVED_KEY, DUPLICATE }
@@ -30,7 +31,7 @@ public class KeyMap {
         map.put(GameAction.ROTATE, KeyEvent.VK_UP);
         map.put(GameAction.ROTATE_CCW, KeyEvent.VK_Z);
         map.put(GameAction.HARD_DROP, KeyEvent.VK_SPACE);
-        map.put(GameAction.HOLD, KeyEvent.VK_C);
+        map.put(GameAction.HOLD, KeyEvent.VK_SHIFT); // 왼손 Shift. 키 위치는 가리지 않아 오른쪽 Shift도 받는다
         map.put(GameAction.PAUSE, KeyEvent.VK_P);
         map.put(GameAction.QUIT, KeyEvent.VK_Q);
         return Collections.unmodifiableMap(map); //unmodifiableMap은 내부 element 수정이 불가능하므로 외부에서 DEFAULTS 수정을 구조적으로 차단한다.
@@ -55,7 +56,7 @@ public class KeyMap {
 
     /** 검증 통과 시에만 적용. 예약키·중복이면 상태를 바꾸지 않는다. 중복 상대 기능은 actionOf로 알 수 있다 */
     public AssignResult assign(GameAction action, int keyCode) {
-        if (!isAssignable(keyCode)) return AssignResult.RESERVED_KEY;     // KEY-2
+        if (!isAllowed(action, keyCode)) return AssignResult.RESERVED_KEY; // KEY-2
         if (keyOf(action) == keyCode) return AssignResult.UNCHANGED;       // KEY-4
         if (actionOf(keyCode) != null) return AssignResult.DUPLICATE;      // KEY-3: 자동 교환 없음
 
@@ -72,7 +73,7 @@ public class KeyMap {
         for (GameAction action : GameAction.values()) {
             Integer code = newKeys.get(action);
             //Action에 대응하는 키가 없음 || 지정 불가능한 키 || 서로 다른 Action이 똑같은 키를 바인딩함 -> 키 프리셋 대체 실패 
-            if (code == null || !isAssignable(code) || !used.add(code)) return false;
+            if (code == null || !isAllowed(action, code) || !used.add(code)) return false;
         }
 
         //키 프리셋을 newKey로 교체
@@ -91,6 +92,11 @@ public class KeyMap {
                 || (keyCode >= KeyEvent.VK_0 && keyCode <= KeyEvent.VK_9)
                 || (keyCode >= KeyEvent.VK_LEFT && keyCode <= KeyEvent.VK_DOWN)
                 || keyCode == KeyEvent.VK_SPACE;
+    }
+
+    /** 그 기능에 쓸 수 있는 키인지: 지정 가능한 키이거나, 그 기능의 기본 키(홀드의 Shift) */
+    private static boolean isAllowed(GameAction action, int keyCode) {
+        return isAssignable(keyCode) || DEFAULTS.get(action) == keyCode;
     }
 
     public void resetToDefaults() {

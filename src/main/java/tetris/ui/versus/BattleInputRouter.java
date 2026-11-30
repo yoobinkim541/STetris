@@ -57,12 +57,17 @@ public final class BattleInputRouter implements AutoCloseable {
         Objects.requireNonNull(keys); clearPressedKeys(); uninstall();
         KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(locationKeys);
         this.keyMap = keys;
+        // 위치를 가리지 않는 Shift가 게임 키(온라인의 기본 홀드)면 Shift가 눌린 채 들어온 눌림도 받는다.
+        // 로컬 2인의 오른쪽 Shift는 위치가 정해진 키라 여기에 들지 않는다
+        boolean shiftIsGameKey = keys.located().values().stream().anyMatch(binding ->
+                binding.code() == KeyEvent.VK_SHIFT && binding.location() == KeyEvent.KEY_LOCATION_UNKNOWN);
         for (var entry : keys.located().entrySet()) {
             Target target = entry.getKey();
             BattleKeyMap.Binding binding = entry.getValue();
             if (binding.location() != KeyEvent.KEY_LOCATION_UNKNOWN) continue;
             int code = binding.code();
             install(KeyStroke.getKeyStroke(code, 0, false), () -> press(target));
+            if (shiftIsGameKey) install(KeyStroke.getKeyStroke(code, InputEvent.SHIFT_DOWN_MASK, false), () -> press(target));
             int[] flags = {InputEvent.SHIFT_DOWN_MASK, InputEvent.CTRL_DOWN_MASK, InputEvent.ALT_DOWN_MASK, InputEvent.META_DOWN_MASK, InputEvent.ALT_GRAPH_DOWN_MASK};
             for (int combination = 0; combination < (1 << flags.length); combination++) {
                 int modifiers = 0;

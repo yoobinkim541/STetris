@@ -35,9 +35,12 @@ class StrictKeyReleaseTest {
                 .flatMap(action -> IntStream.range(0, 1 << MODIFIERS.length).mapToObj(value -> Arguments.of(action, mask(value))));
     }
 
+    /** Shift만 누른 조합은 뺀다: 기본 홀드 키가 Shift라 그 조합의 눌림은 받는다 (ShiftHoldKeyTest) */
     static Stream<Arguments> modifiedPresses() {
         return Arrays.stream(GameAction.values())
-                .flatMap(action -> IntStream.range(1, 1 << MODIFIERS.length).mapToObj(value -> Arguments.of(action, mask(value))));
+                .flatMap(action -> IntStream.range(1, 1 << MODIFIERS.length).map(StrictKeyReleaseTest::mask)
+                        .filter(modifiers -> modifiers != InputEvent.SHIFT_DOWN_MASK)
+                        .mapToObj(modifiers -> Arguments.of(action, modifiers)));
     }
 
     private static Action action(JPanel target, int code, int modifiers, boolean release) {
