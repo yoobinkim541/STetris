@@ -93,6 +93,12 @@ final class Theme {
         return y;
     }
 
+    /** 한 줄짜리 Key Guide 칸의 위쪽 끝. 화면이 그 위에 내용을 놓을 때 쓴다 (drawGuide와 같은 식) */
+    static int guideTop(int height) {
+        int size = Math.max(12, unit(height) * 3 / 4);
+        return Math.max(0, height - Math.max(28, size + size / 2) - Math.max(4, size / 4));
+    }
+
     /** 화면 맨 아래 Key Guide. 칸에 안 들어가면 줄을 나누고, 12px 아래로 내리지 않는다 */
     static void drawGuide(Graphics2D g, String guide, int width, int height) {
         int size = Math.max(12, unit(height) * 3 / 4);
