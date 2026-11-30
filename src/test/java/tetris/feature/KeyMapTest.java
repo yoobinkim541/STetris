@@ -30,7 +30,7 @@ public class KeyMapTest {
         assertEquals(KeyEvent.VK_P, keys.keyOf(GameAction.PAUSE));
         assertEquals(KeyEvent.VK_Q, keys.keyOf(GameAction.QUIT));
         assertEquals(KeyEvent.VK_Z, keys.keyOf(GameAction.ROTATE_CCW));
-        assertEquals(KeyEvent.VK_C, keys.keyOf(GameAction.HOLD));
+        assertEquals(KeyEvent.VK_SHIFT, keys.keyOf(GameAction.HOLD));
     }
 
     @Test

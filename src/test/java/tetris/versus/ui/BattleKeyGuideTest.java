@@ -62,7 +62,7 @@ class BattleKeyGuideTest {
             assertFalse(BattleKeyMap.online().needsLocation(PlayerId.ONE, action), "왼쪽·오른쪽을 가리지 않는다");
         }
         assertEquals(KeyEvent.VK_Z, BattleKeyMap.online().keyOf(PlayerId.ONE, GameAction.ROTATE_CCW));
-        assertEquals(KeyEvent.VK_C, BattleKeyMap.online().keyOf(PlayerId.ONE, GameAction.HOLD));
+        assertEquals(KeyEvent.VK_SHIFT, BattleKeyMap.online().keyOf(PlayerId.ONE, GameAction.HOLD));
         assertEquals(KeyMap.AssignResult.OK, solo.assign(GameAction.HOLD, KeyEvent.VK_X));
         var online = BattleKeyMap.online(solo);
         assertEquals(KeyEvent.VK_X, online.keyOf(PlayerId.ONE, GameAction.HOLD));

@@ -95,7 +95,8 @@ public final class RaidPanel extends JPanel implements tetris.ui.input.ScreenVei
     private Rectangle retryButton = new Rectangle();
     private Rectangle resumeButton = new Rectangle();
     private Rectangle quitButton = new Rectangle();
-    private String ultimateKey = "";
+    /** 필살 게이지가 찼을 때 제목 옆에 보일 키. [0] 함께 쓰는 게이지, [1]·[2] 레이스의 P1·P2 게이지 */
+    private final String[] ultimateKeys = {"", "", ""};
     private Runnable onResume = () -> { };
     private Runnable onQuit = () -> { };
     /** 일시정지 상자에서 고른 버튼. 0 계속, 1 끝내기. 마우스 호버와 방향키가 같이 움직인다 */
@@ -196,6 +197,10 @@ public final class RaidPanel extends JPanel implements tetris.ui.input.ScreenVei
         repaint();
     }
 
+    public String guideText() {
+        return guide;
+    }
+
     public void setCardCursors(int[] cursors) {
         cardCursors = cursors == null ? new int[0] : cursors.clone();
         repaint();
@@ -221,10 +226,26 @@ public final class RaidPanel extends JPanel implements tetris.ui.input.ScreenVei
         onCancelConfirm = cancel == null ? () -> setConfirm(false, false) : cancel;
     }
 
-    /** 필살 게이지가 찼을 때 제목 옆에 보일 키. 비우면 키를 쓰지 않는다 */
-    public void setUltimateKey(String key) {
-        ultimateKey = key == null ? "" : key;
+    /**
+     * 필살 게이지가 찼을 때 제목 옆에 보일 키. 레이스는 게이지가 사람마다 따로라 그 사람이 누르는 키를 쓴다.
+     * 비우면 키를 쓰지 않는다 (온라인에서 상대 게이지)
+     */
+    public void setUltimateKeys(String shared, String playerOne, String playerTwo) {
+        ultimateKeys[0] = shared == null ? "" : shared;
+        ultimateKeys[1] = playerOne == null ? "" : playerOne;
+        ultimateKeys[2] = playerTwo == null ? "" : playerTwo;
         repaint();
+    }
+
+    /** 필살 칸의 제목. {@code owner}가 null이면 함께 쓰는 게이지, 아니면 레이스에서 그 사람의 게이지 */
+    public String ultimateTitle(tetris.feature.versus.api.PlayerId owner, int value) {
+        return ultimateTitle(owner == null ? -1 : owner.ordinal(), value);
+    }
+
+    private String ultimateTitle(int lane, int value) {
+        if (value < 100) return "필살기 · 충전 중";
+        String key = ultimateKeys[lane + 1];
+        return key.isEmpty() ? "필살기 준비!" : "필살기 준비! " + key;
     }
 
     /** 일시정지 상자의 계속·끝내기 버튼. 키와 같은 일을 한다 */
@@ -691,7 +712,7 @@ public final class RaidPanel extends JPanel implements tetris.ui.input.ScreenVei
         g.setColor(DIM);
         UiKit.drawInBox(g, pText, new Rectangle(ped.x + 8, ped.y + 37, ped.width - 16, 16), UiKit.Align.CENTER);
 
-        paintUltHud(g, scene.raceGauge[index], snapshot.gaugeFor(index), accent);
+        paintUltHud(g, scene.raceGauge[index], snapshot.gaugeFor(index), accent, index);
     }
 
     @Override
@@ -752,7 +773,7 @@ public final class RaidPanel extends JPanel implements tetris.ui.input.ScreenVei
         if (!covered) {
             paintHpFill(g, snapshot.boss());
             paintTelegraph(g, snapshot.boss());
-            paintUltHud(g, scene.gauge, snapshot.gauge(), A11yColors.gauge(colorBlind));
+            paintUltHud(g, scene.gauge, snapshot.gauge(), A11yColors.gauge(colorBlind), -1);
         }
         for (int i = 0; i < scene.players; i++) paintPlayer(g, snapshot.players().get(i), i);
         if (!covered) paintTopCapsules(g, snapshot.boss());
@@ -1351,7 +1372,8 @@ public final class RaidPanel extends JPanel implements tetris.ui.input.ScreenVei
         }
     }
 
-    private void paintUltHud(Graphics2D g, Rectangle box, int value, Color accent) {
+    /** {@code lane}: 레이스에서 그 게이지의 주인(0·1), 함께 쓰는 게이지는 -1 */
+    private void paintUltHud(Graphics2D g, Rectangle box, int value, Color accent, int lane) {
         if (box.width <= 0 || box.height <= 0) return;
         int clamped = Math.max(0, Math.min(100, value));
         boolean ready = clamped >= 100;
@@ -1361,7 +1383,7 @@ public final class RaidPanel extends JPanel implements tetris.ui.input.ScreenVei
         g.setColor(new Color(border.getRed(), border.getGreen(), border.getBlue(), ready ? 225 : 140));
         g.drawRoundRect(box.x, box.y, box.width - 1, box.height - 1, 10, 10);
 
-        String title = ready ? (ultimateKey.isEmpty() ? "필살기 준비!" : "필살기 준비! " + ultimateKey) : "필살기 · 충전 중";
+        String title = ultimateTitle(lane, clamped);
         String valText = clamped + "/100";
         if (box.height >= 44) {
             g.setFont(GameTheme.fontFor(title, 11, false));
