@@ -158,6 +158,21 @@ class ShiftHoldKeyTest {
                 assertTrue(pressWhileShiftDown(root, KeyEvent.VK_SPACE));
                 assertEquals(List.of(GameAction.HOLD, GameAction.HARD_DROP),
                         client.sent().stream().filter(PlayerCommand::pressed).map(PlayerCommand::action).toList());
+                assertTrue(pressWhileShiftDown(root, KeyEvent.VK_R), "홀드 직후 Shift를 떼기 전에 누른 필살기도 받는다");
+                assertEquals(List.of(PlayerId.ONE), client.ultimates());
+            }
+        });
+    }
+
+    @Test
+    void onlineRaidUltimateWorksWhileShiftIsDown() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            JRootPane root = new JRootPane();
+            FakeRaidClient client = new FakeRaidClient(RaidSamples.phase(RaidMode.COOP, RaidPhase.PLAYING));
+            try (var ignored = RaidScreenController.online(root, client, new RaidPanel(false), PlayerId.TWO,
+                    ControlStyle.MODERN, () -> { }, () -> { })) {
+                assertTrue(pressWhileShiftDown(root, KeyEvent.VK_R));
+                assertEquals(List.of(PlayerId.TWO), client.ultimates());
             }
         });
     }

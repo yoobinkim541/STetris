@@ -91,14 +91,17 @@ public final class RaidScreenController implements AutoCloseable {
         try {
             if (onlineViewer != null) {
                 battleRouter = new BattleInputRouter(root, BattleKeyMap.online(soloKeys), this::onCommand, this::accepts);
-                install(KeyEvent.VK_R, () -> {
+                installUltimate(KeyEvent.VK_R, soloKeys, () -> {
                     if (!closed && !confirming && current != null && current.phase() == RaidPhase.PLAYING) {
                         client.ultimate(onlineViewer);
                     }
                 });
             } else if (solo) soloRouter = new SoloInputRouter(root, soloKeys, this::onCommand, this::accepts);
             else battleRouter = new BattleInputRouter(root, new BattleKeyMap(), this::onCommand, this::accepts);
-            if (onlineViewer == null) install(KeyEvent.VK_R, this::onUltimateP1);
+            if (onlineViewer == null) {
+                if (solo) installUltimate(KeyEvent.VK_R, soloKeys, this::onUltimateP1);
+                else install(KeyEvent.VK_R, this::onUltimateP1);
+            }
             install(KeyEvent.VK_ENTER, this::onEnter); // 메뉴 상자 고르기. 솔로 키에는 Enter를 배정할 수 없다
             subscription = client.subscribe(this::onSnapshot);
         } catch (RuntimeException | Error failure) {
@@ -425,8 +428,22 @@ public final class RaidScreenController implements AutoCloseable {
 
     private final java.util.Map<KeyStroke, Object> extra = new java.util.LinkedHashMap<>();
 
+    /**
+     * 혼자 조작하는 레이드(솔로 · 온라인)의 필살 키. 솔로 키에서 Shift가 게임 키(기본 홀드)면
+     * Shift가 눌린 채 들어온 R도 받는다: 홀드 직후 Shift를 떼기 전에 누른 필살이 빠지지 않게 (KEY-7 예외)
+     */
+    private void installUltimate(int code, KeyMap keys, Runnable command) {
+        install(code, command);
+        if (keys.actionOf(KeyEvent.VK_SHIFT) != null) {
+            install(KeyStroke.getKeyStroke(code, java.awt.event.InputEvent.SHIFT_DOWN_MASK, false), command);
+        }
+    }
+
     private void install(int code, Runnable command) {
-        KeyStroke stroke = KeyStroke.getKeyStroke(code, 0, false);
+        install(KeyStroke.getKeyStroke(code, 0, false), command);
+    }
+
+    private void install(KeyStroke stroke, Runnable command) {
         Object name = new Object();
         extra.put(stroke, name);
         root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(stroke, name);
