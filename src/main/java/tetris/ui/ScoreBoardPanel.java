@@ -146,7 +146,7 @@ public class ScoreBoardPanel extends JPanel {
         tetris.ui.theme.UiKit.paintFrame(g2, tetris.ui.theme.UiKit.Tone.CYAN, table.x, table.y, table.width, table.height);
 
         int padX = Math.max(44, unit * 2 + 6);
-        int rowHeight = unit + unit / 2;
+        int rowHeight = rowHeight();
         int headerY = table.y + 42;
         int headerH = Math.max(18, unit);
         int innerLeft = table.x + padX;
@@ -269,23 +269,51 @@ public class ScoreBoardPanel extends JPanel {
         }
     }
 
-    /** 기록 표. 분류 비교 테스트가 이 사각형만 본다 */
+    /** 기록 표. 10줄을 모두 감싼다. 분류 비교 테스트가 이 사각형만 본다 */
     public java.awt.Rectangle tableBounds() {
         int w = Math.max(1, getWidth());
-        int h = Math.max(1, getHeight());
-        int unit = Theme.unit(h);
-        return new java.awt.Rectangle(unit, unit * 5, w - unit * 2, unit * 14);
+        int unit = Theme.unit(Math.max(1, getHeight()));
+        int tableTop = unit * 5;
+        int rows = tetris.feature.score.Scoreboard.MAX_ENTRIES;
+        int height = rowsTop(unit) + rows * rowHeight() + bottomPad(unit) - tableTop;
+        return new java.awt.Rectangle(unit, tableTop, w - unit * 2, height);
     }
 
     public java.awt.Rectangle rowBounds(int index) {
         java.awt.Rectangle table = tableBounds();
         int unit = Theme.unit(Math.max(1, getHeight()));
         int padX = Math.max(36, unit * 2);
-        int headerY = table.y + 42;
-        int headerH = Math.max(18, unit);
-        int rowHeight = unit + unit / 2;
-        int y = headerY + headerH + 12 + rowHeight * index;
+        int rowHeight = rowHeight();
+        int y = rowsTop(unit) + rowHeight * index;
         return new java.awt.Rectangle(table.x + padX, y, Math.max(32, table.width - padX * 2), rowHeight - 4);
+    }
+
+    /** 첫 기록 줄의 위쪽 끝: 표 위쪽 + 틀 두께 + 머리글 줄 */
+    private static int rowsTop(int unit) {
+        return unit * 5 + 42 + Math.max(18, unit) + 12;
+    }
+
+    /** 마지막 줄과 틀 아래쪽 사이 여백 */
+    private static int bottomPad(int unit) {
+        return Math.max(16, unit);
+    }
+
+    /**
+     * 기록 한 줄의 높이. 보통은 1.5 unit이고, 표 아래에 들어갈 것(게임이 끝난 뒤의 버튼 두 개)과
+     * 맨 아래 키 안내까지 10줄이 다 들어가지 않으면 그만큼만 줄인다
+     */
+    private int rowHeight() {
+        int h = Math.max(1, getHeight());
+        int unit = Theme.unit(h);
+        int below = Math.max(4, unit / 4);
+        if (afterGame) {
+            int fontSize = Math.max(16, unit);
+            int buttonHeight = fontSize + fontSize / 2;
+            int gap = Math.max(8, (fontSize / 3 + 4) / 8 * 8);
+            below += unit + unit / 2 + buttonHeight * 2 + gap; // paintComponent의 버튼 자리와 같은 식
+        }
+        int room = Theme.guideTop(h) - below - bottomPad(unit) - rowsTop(unit);
+        return Math.max(18, Math.min(unit + unit / 2, room / tetris.feature.score.Scoreboard.MAX_ENTRIES));
     }
 
 

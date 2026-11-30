@@ -152,7 +152,7 @@ public class KeyBindingManagerTest {
     @Test
     void modifierKeysAreNotBoundForPress() {
         Object name = target.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
-                .get(KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, KeyEvent.SHIFT_DOWN_MASK, false));
-        assertNull(name); // KEY-7
+                .get(KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, KeyEvent.CTRL_DOWN_MASK, false));
+        assertNull(name); // KEY-7. 게임 키로 쓰는 Shift만 예외 (ShiftHoldKeyTest)
     }
 }

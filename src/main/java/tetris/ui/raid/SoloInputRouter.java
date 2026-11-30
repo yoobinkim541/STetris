@@ -51,9 +51,12 @@ public final class SoloInputRouter implements AutoCloseable {
         Objects.requireNonNull(keys, "keys");
         clearPressedKeys();
         uninstall();
+        // Shift가 게임 키(기본 홀드)면 Shift가 눌린 채 들어온 눌림도 받는다. 솔로 KeyBindingManager와 같은 규칙
+        boolean shiftIsGameKey = keys.actionOf(KeyEvent.VK_SHIFT) != null;
         for (GameAction action : GameAction.values()) {
             int code = keys.keyOf(action);
             install(KeyStroke.getKeyStroke(code, 0, false), () -> press(action));
+            if (shiftIsGameKey) install(KeyStroke.getKeyStroke(code, InputEvent.SHIFT_DOWN_MASK, false), () -> press(action));
             for (int modifiers : RELEASE_MODIFIERS) {
                 install(KeyStroke.getKeyStroke(code, modifiers, true), () -> release(action));
             }

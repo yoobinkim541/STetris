@@ -31,7 +31,9 @@ import tetris.feature.setting.KeyMap;
 public class KeyBindingManager {
     private static final String PRESSED = ".pressed";
     private static final String RELEASED = ".released";
-    // 수정 키를 누른 채 뗀 경우에도 눌림 상태가 풀리도록 뗌은 수정 키 조합까지 등록한다 (눌림은 수정 키 없이만: KEY-7)
+    // 수정 키를 누른 채 뗀 경우에도 눌림 상태가 풀리도록 뗌은 수정 키 조합까지 등록한다.
+    // 눌림은 수정 키 없이만 받는다 (KEY-7). Shift가 게임 키(기본 홀드)일 때만 Shift가 눌린 채 들어온 눌림도 받는다:
+    // Shift를 누르는 순간의 이벤트에는 Shift 표시가 붙고, 홀드 직후 Shift를 떼기 전에 누른 키가 빠지면 안 된다
     private static final int[] RELEASE_MODIFIERS = releaseModifiers();
 
     private static int[] releaseModifiers() {
@@ -109,9 +111,13 @@ public class KeyBindingManager {
         for (KeyStroke stroke : registered) inputs.remove(stroke);
         registered.clear();
 
+        boolean shiftIsGameKey = keyMap.actionOf(KeyEvent.VK_SHIFT) != null;
         for (GameAction action : GameAction.values()) {
             int code = keyMap.keyOf(action);
             register(inputs, KeyStroke.getKeyStroke(code, 0, false), name(action) + PRESSED);
+            if (shiftIsGameKey) {
+                register(inputs, KeyStroke.getKeyStroke(code, InputEvent.SHIFT_DOWN_MASK, false), name(action) + PRESSED);
+            }
             for (int modifiers : RELEASE_MODIFIERS) {
                 register(inputs, KeyStroke.getKeyStroke(code, modifiers, true), name(action) + RELEASED);
             }

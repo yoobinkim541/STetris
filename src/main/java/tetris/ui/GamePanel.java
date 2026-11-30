@@ -462,7 +462,7 @@ public class GamePanel extends JPanel implements GameListener, tetris.ui.input.S
         String move = keyGuide.length > 0 ? compactSpaces(keyGuide[0]) : "←/→ 이동";
         String soft = keyGuide.length > 1 ? compactSpaces(keyGuide[1]) : "↓ 소프트 드롭";
         String rot = expandTrailingKey(keyGuide.length > 2 ? compactSpaces(keyGuide[2]) : "↑ 회전 / Z", "반시계");
-        String hard = expandTrailingKey(keyGuide.length > 3 ? compactSpaces(keyGuide[3]) : "Space 하드 드롭 / C", "홀드");
+        String hard = expandTrailingKey(keyGuide.length > 3 ? compactSpaces(keyGuide[3]) : "Space 하드 드롭 / Shift", "홀드");
         String pause = keyGuide.length > 4 ? compactSpaces(keyGuide[4]) : "P 일시정지";
         String quit = keyGuide.length > 5 ? compactSpaces(keyGuide[5]) : "Q 게임 끝내기";
         return new String[] {

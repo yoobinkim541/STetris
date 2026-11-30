@@ -172,7 +172,7 @@ public class ModernControlsTest {
         LoadResult<Settings> loaded = new JsonSettingsRepository(file).load();
         assertEquals(ControlStyle.CLASSIC, loaded.value().getControlStyle());
         assertEquals(KeyEvent.VK_Z, loaded.value().getKeyMap().keyOf(GameAction.ROTATE_CCW));
-        assertEquals(KeyEvent.VK_C, loaded.value().getKeyMap().keyOf(GameAction.HOLD));
+        assertEquals(KeyEvent.VK_SHIFT, loaded.value().getKeyMap().keyOf(GameAction.HOLD));
         assertTrue(loaded.warnings().isEmpty());
 
         Path legacy = Path.of("build", "modern-controls-legacy.json");
@@ -185,7 +185,7 @@ public class ModernControlsTest {
         assertEquals(ControlStyle.MODERN, old.value().getControlStyle());
         assertEquals(KeyEvent.VK_A, old.value().getKeyMap().keyOf(GameAction.MOVE_LEFT));
         assertEquals(KeyEvent.VK_Z, old.value().getKeyMap().keyOf(GameAction.ROTATE_CCW));
-        assertEquals(KeyEvent.VK_C, old.value().getKeyMap().keyOf(GameAction.HOLD));
+        assertEquals(KeyEvent.VK_SHIFT, old.value().getKeyMap().keyOf(GameAction.HOLD));
         assertTrue(old.warnings().isEmpty());
 
         Path broken = Path.of("build", "modern-controls-bad-style.json");
