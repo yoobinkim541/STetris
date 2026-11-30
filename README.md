@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/banner.jpg" alt="SE TETRIS — 크리스털 밤하늘 아래, 블록으로 보스와 싸우는 테트리스" width="100%">
+<h1><img src="docs/images/banner.jpg" alt="STetris — 크리스털 밤하늘 아래, 블록으로 보스와 싸우는 테트리스" width="100%"></h1>
 
 **혼자 쌓고, 둘이 겨루고, 함께 보스를 쓰러뜨리는 테트리스**<br>
 Java 21 · Swing · 일반 / 아이템 / 대전 / 온라인 / 보스 레이드
@@ -10,9 +10,9 @@ Java 21 · Swing · 일반 / 아이템 / 대전 / 온라인 / 보스 레이드
 ![Java 21](https://img.shields.io/badge/Java-21%2B-f89820)
 ![Windows](https://img.shields.io/badge/Windows-EXE%20%7C%20JAR-0078d4)
 
-### [▶ 게임 받기 (JAR)](https://github.com/yoobinkim541/STetris/releases/download/v0.6.0-challenge.6/SE-Tetris.jar) · [Windows 실행 파일 (ZIP)](https://github.com/yoobinkim541/STetris/releases/download/v0.6.0-challenge.6/SE-Tetris-windows.zip)
+### [▶ 게임 받기 (JAR)](https://github.com/yoobinkim541/STetris/releases/latest/download/SE-Tetris.jar) · [Windows 실행 파일 (ZIP)](https://github.com/yoobinkim541/STetris/releases/latest/download/SE-Tetris-windows.zip)
 
-<sub>JAR은 Java 21 이상에서 더블클릭, ZIP은 Java 없이 압축을 풀고 <code>SE Tetris.exe</code> 실행 · 기말 평가는 <a href="#평가-빌드-v050">평가 빌드 v0.5.0</a></sub>
+<sub>JAR은 Java 21 이상에서 실행 · Windows ZIP에는 Java가 포함되어 있음 · 기말 평가는 <a href="#평가-빌드-v050">평가 빌드 v0.5.0</a></sub>
 
 </div>
 
@@ -155,7 +155,7 @@ flowchart LR
 | **인터넷 방** | 온라인 대전 → 방 만들기(공개·비공개, 모드 선택) → 친구는 방 목록에서 고르거나 방 코드로 입장 |
 | **같은 LAN** | 호스트가 IP를 알려 주고 상대가 입력. 최근 접속 주소 5개는 목록에서 고른다. 호스트는 TCP 47123 포트 허용 |
 
-- 모드는 방장이 대기실에서 고르고(클릭 또는 ←/→), 두 사람이 모두 **게임 시작**을 누르면 시작한다
+- 방장은 모드 칸의 왼쪽·오른쪽을 클릭하거나 ←/→로 모드를 고른다. 두 사람이 모두 **게임 시작**을 누르면 시작한다
 - 대전과 레이드(협동·레이스) 모두 온라인으로 할 수 있다. **두 사람이 같은 버전**을 써야 연결된다
 
 ## ✨ 그 밖의 기능
@@ -171,7 +171,7 @@ flowchart LR
 
 | 빌드 | 받기 | 내용 |
 |---|---|---|
-| **챌린지 빌드** (최신) | [JAR](https://github.com/yoobinkim541/STetris/releases/download/v0.6.0-challenge.6/SE-Tetris.jar) · [Windows ZIP](https://github.com/yoobinkim541/STetris/releases/download/v0.6.0-challenge.6/SE-Tetris-windows.zip) · [릴리스](https://github.com/yoobinkim541/STetris/releases/tag/v0.6.0-challenge.6) | 이 페이지의 모든 기능 |
+| **챌린지 빌드** (최신) | [JAR](https://github.com/yoobinkim541/STetris/releases/latest/download/SE-Tetris.jar) · [Windows ZIP](https://github.com/yoobinkim541/STetris/releases/latest/download/SE-Tetris-windows.zip) · [릴리스](https://github.com/yoobinkim541/STetris/releases/latest) | 보스 레이드·인터넷 방을 포함한 STetris |
 | **평가 빌드** v0.5.0 | [JAR](https://github.com/yoobinkim541/STetris/releases/download/v0.5.0/SE-Tetris.jar) · [Windows ZIP](https://github.com/yoobinkim541/STetris/releases/download/v0.5.0/SE-Tetris-windows.zip) · [릴리스](https://github.com/yoobinkim541/STetris/releases/tag/v0.5.0) | 요구사항 3 기말 평가 제출본 (보스 레이드·인터넷 방 없음) |
 
 ```powershell
@@ -179,7 +179,7 @@ java -jar SE-Tetris.jar        # JAR (Java 21 이상)
 .\gradlew.bat run              # 소스에서 바로 실행
 ```
 
-ZIP은 압축을 모두 풀고 `SE Tetris/SE Tetris.exe`를 실행한다. Java 런타임이 들어 있어 따로 설치할 필요가 없다.
+STetris용 ZIP은 압축을 풀고 `STetris/STetris.exe`를 실행한다. 평가 빌드 `v0.5.0` 등 이름 변경 전 버전의 실행 파일은 `SE Tetris/SE Tetris.exe`다. 둘 다 Java 런타임이 들어 있다.
 
 ## 평가 빌드 v0.5.0
 
@@ -319,4 +319,4 @@ CI는 Linux 테스트·커버리지와 Windows 인수·패키징·EXE 실행을 
 
 **Team 6** — 김유빈 · 심재윤 · 심규민
 
-feature/fix 브랜치에서 develop으로 PR을 만들고 리뷰 후 병합한다. main은 배포용이다. 보스·카드·배경 그림은 gpt-image-2(Codex CLI)로 만들었고, 효과음·배경음은 팀 스크립트로 합성했다. 글꼴은 Black Han Sans · Do Hyeon · Orbitron(SIL OFL 1.1). 자세한 출처는 [CREDITS.md](CREDITS.md).
+변경은 feature/fix 브랜치에서 PR을 만들고 리뷰 후 병합한다. `main`은 배포용이다. 보스·카드·배경 그림은 gpt-image-2(Codex CLI)로 만들었고, 효과음·배경음은 팀 스크립트로 합성했다. 글꼴은 Black Han Sans · Do Hyeon · Orbitron(SIL OFL 1.1). 자세한 출처는 [CREDITS.md](CREDITS.md).

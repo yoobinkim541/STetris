@@ -326,11 +326,17 @@ public final class P2pLobbyController implements P2pLobbyPanel.Actions, AutoClos
     }
 
     private void closeRelay() {
+        InternetRelay closing = detachRelay();
+        if (closing != null) closing.close();
+    }
+
+    /** 연결이 성립한 뒤 직접 나갈 때는 게임 소켓의 EOF까지 중계를 둔다. 그래야 마지막 LEAVE가 먼저 전달된다. */
+    private InternetRelay detachRelay() {
         InternetRelay closing = relay;
         relay = null;
         roomCode = null;
         panel.setInternetRoom(null);
-        if (closing != null) closing.close();
+        return closing;
     }
 
     static String relayFailureText(Throwable error) {
@@ -364,8 +370,8 @@ public final class P2pLobbyController implements P2pLobbyPanel.Actions, AutoClos
             default -> {
                 attempt++;
                 message = "연결을 끊었습니다.";
+                detachRelay();
                 lobby.leave();
-                closeRelay();
                 render();
             }
         }
@@ -593,7 +599,8 @@ public final class P2pLobbyController implements P2pLobbyPanel.Actions, AutoClos
         attempt++;
         subscription.close();
         healthSubscription.close();
-        closeRelay();
+        if (current.peerIdentity() == null) closeRelay();
+        else detachRelay();
         lobby.close();
     }
 }

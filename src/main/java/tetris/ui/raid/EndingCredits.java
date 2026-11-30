@@ -1,6 +1,7 @@
 package tetris.ui.raid;
 
 import java.util.List;
+import tetris.ui.Messages;
 
 /**
  * 레이드에서 보스 4종을 처음 모두 물리치면 올라가는 엔딩 크레딧 내용.
@@ -17,7 +18,7 @@ final class EndingCredits {
     }
 
     static final List<Line> LINES = List.of(
-            line(Kind.TITLE, "SE TETRIS"),
+            line(Kind.TITLE, Messages.get("app.title")),
             line(Kind.SUBTITLE, "Team 6"),
             gap(),
             line(Kind.SECTION, "만든 사람들"),
