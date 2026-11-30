@@ -34,6 +34,7 @@ public final class RaidScreenController implements AutoCloseable {
     private final RaidClient client;
     private final RaidPanel panel;
     private final boolean solo;
+    private final KeyMap soloKeys;
     private final Runnable onMenu;
     private final Runnable onRetry;
     private final JRootPane root;
@@ -70,9 +71,17 @@ public final class RaidScreenController implements AutoCloseable {
         Objects.requireNonNull(style, "style");
         this.skipAs = onlineViewer == null ? PlayerId.ONE : onlineViewer;
         this.viewer = onlineViewer;
-        panel.setGuide(onlineViewer != null ? onlineGuide(soloKeys) : guide(solo, soloKeys));
-        // 온라인 협동은 한 사람만 R을 눌러도 쓴다. 한 화면 협동은 두 사람이 R·Enter를 함께 누른다
-        panel.setUltimateKey(onlineViewer != null || solo ? "R" : "R+Enter");
+        this.soloKeys = soloKeys;
+        panel.setGuide(onlineViewer != null ? onlineGuide(soloKeys, null) : guide(solo, soloKeys));
+        // 함께 쓰는 게이지: 온라인 협동은 한 사람만 R을 눌러도 쓰고, 한 화면 협동은 두 사람이 R·Enter를 함께 누른다.
+        // 레이스는 게이지가 사람마다 따로다: 한 화면은 P1 R · P2 Enter, 온라인은 내 게이지에만 R
+        if (onlineViewer != null) {
+            panel.setUltimateKeys("R", onlineViewer == PlayerId.ONE ? "R" : "", onlineViewer == PlayerId.TWO ? "R" : "");
+        } else if (solo) {
+            panel.setUltimateKeys("R", "R", "");
+        } else {
+            panel.setUltimateKeys("R+Enter", "R", "Enter");
+        }
         panel.setResultActions(this::goMenu, this::goRetry);
         panel.setConfirmAction(this::cancelConfirm);
         panel.setPauseActions(this::togglePause, this::beginQuit);
@@ -148,6 +157,9 @@ public final class RaidScreenController implements AutoCloseable {
         if (closed) return;
         RaidSnapshot previous = current;
         current = snapshot;
+        if (viewer != null && (previous == null || previous.mode() != snapshot.mode())) {
+            panel.setGuide(onlineGuide(soloKeys, snapshot.mode()));
+        }
         GameSounds.SHARED.onRaid(snapshot);
         boolean newOffer = snapshot.phase() == RaidPhase.CARD_PICK && (previous == null
                 || previous.phase() != RaidPhase.CARD_PICK
@@ -441,8 +453,11 @@ public final class RaidScreenController implements AutoCloseable {
                 + battle.sharedLine();
     }
 
-    private static String onlineGuide(KeyMap soloKeys) {
-        return BattleKeyMap.online(soloKeys).guide() + "\nR 필살 (둘 중 한 사람만 눌러도 발동)";
+    /** 온라인. 협동만 한 사람이 눌러도 팀 필살이 나간다. 레이스는 각자 자기 게이지를 쓴다 */
+    private static String onlineGuide(KeyMap soloKeys, tetris.feature.raid.api.RaidMode mode) {
+        String ultimate = mode == tetris.feature.raid.api.RaidMode.COOP ? "R 필살 (둘 중 한 사람만 눌러도 발동)"
+                : mode == tetris.feature.raid.api.RaidMode.RACE ? "R 필살 (내 게이지가 차면)" : "R 필살";
+        return BattleKeyMap.online(soloKeys).guide() + "\n" + ultimate;
     }
 
     static String guide(boolean solo, KeyMap keys) {
