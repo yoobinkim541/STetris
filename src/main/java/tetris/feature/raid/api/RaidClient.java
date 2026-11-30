@@ -13,7 +13,7 @@ public interface RaidClient extends AutoCloseable {
     /** 키 입력. 대전과 같은 규칙(반복 이동, press→release 한 번) */
     void send(PlayerCommand command);
 
-    /** 필살기 키. 협동은 두 사람이 1.5초 안에 눌러야 발동, 솔로는 게이지가 차 있으면 바로 발동 */
+    /** 필살기 키. 게이지가 차 있으면 바로 발동. 협동은 둘 중 한 사람만 눌러도 팀 필살이 나간다 */
     void ultimate(PlayerId player);
 
     /** 보상 카드 선택. CARD_PICK 단계의 선택권자만 유효, index는 제시된 카드 0..2 */

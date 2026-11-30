@@ -192,7 +192,7 @@ class RaidEngineTest {
         assertFalse(hasGray(harness.engine.snapshot()));
     }
 
-    /** 온라인 협동: 한 사람만 R을 눌러도 팀 필살이 나간다. 게이지가 덜 찼거나 쓰러진 사람은 못 쓴다 */
+    /** 협동(로컬·온라인): 한 사람만 눌러도 팀 필살이 나간다. 게이지가 덜 찼거나 쓰러진 사람은 못 쓴다 */
     @Test
     void onlineCoopUltimateFiresFromEitherPlayerAlone() throws Exception {
         Harness harness = Harness.coop(11, (boss, level, previous, before, random) -> PatternId.ROCK_THROW);
@@ -212,6 +212,24 @@ class RaidEngineTest {
         harness.engine.ultimateAlone(PlayerId.ONE);
         assertEquals(0, harness.engine.snapshot().gauge(), "P1 혼자 눌러도 나간다");
         assertNotNull(harness.event(RaidEvent.Type.ULTIMATE));
+    }
+
+    /** 짝이 쓰러져도 남은 사람이 혼자 필살을 쓴다. 쓰러진 사람은 누를 수 없다 */
+    @Test
+    void survivorFiresUltimateAloneAfterPartnerFalls() throws Exception {
+        Harness harness = Harness.coop(21, (boss, level, previous, before, random) -> PatternId.ROCK_THROW);
+        harness.ready();
+        for (int i = 0; i < 12 && harness.engine.snapshot().players().get(0).alive(); i++) harness.drop(0);
+        assertFalse(harness.engine.snapshot().players().get(0).alive());
+        int hp = harness.engine.snapshot().boss().hp();
+
+        setGauge(harness.engine, 100);
+        harness.engine.ultimateAlone(PlayerId.ONE);
+        assertEquals(hp, harness.engine.snapshot().boss().hp(), "쓰러진 P1은 못 쓴다");
+
+        harness.engine.ultimateAlone(PlayerId.TWO);
+        assertEquals(hp - 150, harness.engine.snapshot().boss().hp(), "남은 P2 혼자 쓴다");
+        assertEquals(0, harness.engine.snapshot().gauge());
     }
 
     @Test

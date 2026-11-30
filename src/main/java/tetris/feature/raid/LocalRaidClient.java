@@ -57,7 +57,7 @@ public final class LocalRaidClient implements RaidClient {
     public void ultimate(PlayerId player) {
         requireEdt();
         if (closed) return;
-        engine.ultimate(player);
+        engine.ultimateAlone(player); // 협동은 한 사람만 눌러도 쓴다. 짝이 죽어도 혼자 쓸 수 있다
         publish();
     }
 
