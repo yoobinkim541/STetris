@@ -194,7 +194,7 @@ public final class RaidEngine {
     }
 
     /**
-     * 온라인 협동: 둘 중 한 사람만 눌러도 팀 필살을 쓴다. 두 PC가 1.5초 안에 함께 누르기는 어렵다.
+     * 협동(로컬·온라인): 둘 중 한 사람만 눌러도 팀 필살을 쓴다. 짝이 죽어도 혼자 쓸 수 있다.
      * 협동이 아니면 {@link #ultimate(PlayerId)}와 같다
      */
     public void ultimateAlone(PlayerId player) {
