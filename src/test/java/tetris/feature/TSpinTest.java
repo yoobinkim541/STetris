@@ -1,5 +1,6 @@
 package tetris.feature;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static tetris.feature.GameTestSupport.cell;
@@ -18,6 +19,8 @@ import tetris.feature.game.GameSession;
 import tetris.feature.game.GameState;
 import tetris.feature.rule.TSpinDetector;
 import tetris.feature.rule.TSpinType;
+import tetris.feature.versus.api.LockResult;
+import tetris.feature.versus.api.SpawnBoundary;
 
 /** TSP-1~4: 3코너 규칙 T-스핀 판정 */
 public class TSpinTest {
@@ -169,6 +172,31 @@ public class TSpinTest {
         session.tick();                              // 150 ms 뒤 줄 삭제
         assertEquals(2, session.snapshot().lines());
         assertEquals(TSpinType.FULL, session.snapshot().lastTSpin()); // 다음 Lock 전까지 표시
+    }
+
+    @Test
+    void 대전에서_T스핀_더블은_4줄_공격() {
+        java.util.List<LockResult> locks = new java.util.ArrayList<>();
+        GameSession session = sessionWithSlot();
+        session.setSpawnBoundary(new SpawnBoundary() {
+            @Override public void onLockResolved(LockResult result) { locks.add(result); }
+            @Override public boolean deferSpawn() { return false; }
+        });
+        session.rotateRight();
+        for (int i = 0; i < 17; i++) session.moveDown();
+        session.rotateRight();
+        session.tick();
+        session.tick();
+
+        LockResult lock = locks.get(locks.size() - 1);
+        assertEquals(2, lock.clearedRows());
+        int x = 9;
+        java.util.List<int[]> rows = lock.attack().rows();
+        assertEquals(4, rows.size(), "원래 2줄 + T-스핀 보너스 2줄");
+        assertArrayEquals(new int[] {x, x, x, 0, 0, 0, x, x, x, x}, rows.get(0));
+        assertArrayEquals(new int[] {x, x, x, x, 0, x, x, x, x, x}, rows.get(1));
+        assertArrayEquals(new int[] {x, x, x, x, 0, x, x, x, x, x}, rows.get(2), "구멍은 T 중심 열");
+        assertArrayEquals(new int[] {x, x, x, x, 0, x, x, x, x, x}, rows.get(3));
     }
 
     @Test

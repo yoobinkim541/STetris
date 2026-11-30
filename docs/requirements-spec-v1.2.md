@@ -146,7 +146,8 @@
 - **TSP-1** T 블록이고, Lock 직전 마지막으로 성공한 조작이 회전(ROT-7 `lastActionIsRotate = true`)일 때만 T-스핀 후보다. 내려간 Hard Drop은 회전 플래그를 지우므로 T-스핀이 아니다.
 - **TSP-2** 3코너 규칙: T 중심(3×3 격자의 가운데)을 둘러싼 대각선 4칸 중 **3칸 이상**이 막혀 있어야 한다. 벽·바닥도 막힌 칸이다. Lock해서 보드에 기록하기 전에 판정한다.
 - **TSP-3** T가 가리키는 쪽의 두 코너가 모두 막혔으면 **T-스핀**, 하나만 막혔으면 **T-스핀 미니**. 단 마지막 킥(4번)으로 들어간 회전은 T-스핀으로 올린다.
-- **TSP-4** 결과(`TSpinType` NONE·MINI·FULL)는 `GameSession.getLastTSpin()`과 `GameSnapshot.lastTSpin()`으로 읽고, 다음 Lock 때까지 유지한다. 게임 화면은 보드 위쪽에 `T-SPIN!`·`T-SPIN MINI`를 표시한다. 점수·대전 공격 보상은 아직 없다.
+- **TSP-4** 결과(`TSpinType` NONE·MINI·FULL)는 `GameSession.getLastTSpin()`과 `GameSnapshot.lastTSpin()`으로 읽고, 다음 Lock 때까지 유지한다. 게임 화면은 보드 위쪽에 `T-SPIN!`·`T-SPIN MINI`를 표시한다. 점수 보상은 아직 없다.
+- **TSP-5** 대전 공격 보너스 (`TSpinAttackBonus`). T-스핀(FULL)으로 R3-ATTACK 공격이 나가면(2줄 이상) 원래 공격 줄은 그대로 두고, 같은 수만큼 보너스 줄을 아래에 더 보낸다. T-스핀 더블 2+2=4줄, 트리플 3+3=6줄. 보너스 줄은 공격 칸으로 채우고 T 중심 열 한 칸만 비운다. T-스핀 싱글(원래 공격 없음)과 T-스핀 미니는 보너스가 없다. 받는 쪽 10줄 제한(R3-CAP)은 그대로다. `LockResult.attack`은 지운 줄의 두 배까지 허용한다.
   - I는 0°에서 행렬 1행, 180°에서 행렬 2행에 놓이므로 180° 회전 시 **한 칸 아래로 이동한 것처럼** 보인다.
   - 세로 I(앵커 col 7, 즉 보드 col 9)를 회전하면 가로 4칸이 col 7..10이 되어 **실패**한다. 벽 근처 회전 실패는 Wall Kick이 없는 정상 결과다.
   - Spawn 직후의 I(앵커 (−1,3))를 회전하면 col 5, row −1..2의 세로 I가 된다. 맨 위 1칸은 숨은 줄에 있어 화면에는 3칸만 보인다.

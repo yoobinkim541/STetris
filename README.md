@@ -42,7 +42,7 @@ Java 21 · Swing · 일반 / 아이템 / 대전 / 온라인 / 보스 레이드
 <tr>
 <td width="33%" align="center"><img src="docs/images/classic.jpg" alt="일반 게임"><br><b>일반 게임</b><br><sub>Easy · Normal · Hard. 레벨이 오를수록 빨라진다</sub></td>
 <td width="33%" align="center"><img src="docs/images/item.jpg" alt="아이템 모드"><br><b>아이템 모드</b><br><sub>10줄마다 아이템. 줄 삭제·폭탄·점수 2배·슬로우·무게추</sub></td>
-<td width="33%" align="center"><img src="docs/images/versus.jpg" alt="로컬 대전"><br><b>로컬 대전</b><br><sub>한 키보드 두 사람. 두 줄 이상 지우면 상대에게 공격</sub></td>
+<td width="33%" align="center"><img src="docs/images/versus.jpg" alt="로컬 대전"><br><b>로컬 대전</b><br><sub>한 키보드 두 사람. 두 줄 이상 지우면 상대에게 공격, T-스핀이면 두 배</sub></td>
 </tr>
 <tr>
 <td align="center"><img src="docs/images/online-lobby.jpg" alt="온라인 대전"><br><b>온라인 대전</b><br><sub>같은 LAN(IP 입력) 또는 인터넷(방 목록·방 코드)</sub></td>

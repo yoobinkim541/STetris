@@ -68,5 +68,11 @@ class AttackContractTest {
         assertThrows(IllegalArgumentException.class, () -> new LockResult(1, two));
         assertThrows(IllegalArgumentException.class, () -> new LockResult(-1, AttackRows.NONE));
         assertThrows(NullPointerException.class, () -> new LockResult(2, null));
+
+        // TSP-5: T-스핀 보너스로 지운 줄의 두 배까지 허용
+        AttackRows four = new AttackRows(List.of(rowWithHoleAt(0), rowWithHoleAt(1), rowWithHoleAt(2), rowWithHoleAt(3)));
+        assertEquals(4, new LockResult(2, four).attack().size());
+        AttackRows five = new AttackRows(List.of(rowWithHoleAt(0), rowWithHoleAt(1), rowWithHoleAt(2), rowWithHoleAt(3), rowWithHoleAt(4)));
+        assertThrows(IllegalArgumentException.class, () -> new LockResult(2, five));
     }
 }

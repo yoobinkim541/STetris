@@ -30,6 +30,7 @@ import tetris.feature.rule.SrsRotationPolicy;
 import tetris.feature.rule.TSpinDetector;
 import tetris.feature.rule.TSpinType;
 import tetris.feature.versus.AttackRowExtractor;
+import tetris.feature.versus.TSpinAttackBonus;
 import tetris.feature.versus.api.AttackRows;
 import tetris.feature.versus.api.LockResult;
 import tetris.feature.versus.api.SpawnBoundary;
@@ -736,6 +737,8 @@ public class GameSession {
         List<Integer> deletedRows = new ArrayList<>(rows);
         AttackRows attack = spawnBoundary == SpawnBoundary.IMMEDIATE ? AttackRows.NONE
                 : AttackRowExtractor.extract(board.copyCells(), deletedRows, placed);
+        // TSP-5: T 중심 열(3x3 모양의 가운데)에 구멍을 낸 보너스 줄
+        attack = TSpinAttackBonus.apply(attack, lastTSpin, placed.getCol() + 1);
         return new ClearPlan(deletedRows, cells, attack);
     }
 
