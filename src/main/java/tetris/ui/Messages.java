@@ -98,6 +98,10 @@ public class Messages {
         TEXT.put("settings.keyChanged", "변경했습니다");
         TEXT.put("settings.reservedKey", "사용할 수 없는 키입니다");
         TEXT.put("settings.duplicateKey", "이미 [%s]에 사용 중입니다");
+        TEXT.put("settings.commonKey", "공통 키");
+        TEXT.put("settings.keyTarget.SOLO", "혼자");
+        TEXT.put("settings.keyTarget.P1", "2인 P1");
+        TEXT.put("settings.keyTarget.P2", "2인 P2");
         TEXT.put("settings.saveFailed", "설정을 저장하지 못했습니다 (이번 실행에만 적용됩니다)");
         TEXT.put("settings.scoreboardCleared", "스코어보드를 초기화했습니다");
         TEXT.put("settings.settingsReset", "설정을 기본값으로 되돌렸습니다");
@@ -128,7 +132,8 @@ public class Messages {
         TEXT.put("guide.mainMenu", "↑/↓ 이동   Enter 선택");
         TEXT.put("guide.subMenu", "↑/↓ 이동   Enter 선택   Esc 메인 메뉴");
         TEXT.put("guide.settings", "↑/↓ 이동   Enter 선택   Esc 뒤로");
-        TEXT.put("guide.controlKeys", "↑/↓ 이동   Enter 키 변경   Esc 뒤로");
+        TEXT.put("guide.controlKeys", "←/→ 혼자 · P1 · P2   ↑/↓ 이동   Enter 키 변경   Esc 뒤로");
+        TEXT.put("settings.localCommon", "한 PC 2인 공통: 일시정지 P · 나가기 Esc · 레이드 필살 P1 R / P2 Enter");
         TEXT.put("guide.scoreboard", "Enter/Esc 메인 메뉴");
         TEXT.put("guide.scoreboardAfterGame", "↑/↓ 이동   Enter 선택");
         TEXT.put("guide.nameInput", "Enter 저장");

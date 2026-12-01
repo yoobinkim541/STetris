@@ -17,6 +17,7 @@ import tetris.feature.raid.api.RaidSnapshot;
 import tetris.feature.setting.ControlStyle;
 import tetris.feature.setting.GameAction;
 import tetris.feature.setting.KeyMap;
+import tetris.feature.setting.LocalKeys;
 import tetris.feature.versus.api.BattleClient;
 import tetris.feature.versus.api.PlayerCommand;
 import tetris.feature.versus.api.PlayerId;
@@ -55,13 +56,20 @@ public final class RaidScreenController implements AutoCloseable {
     /** 온라인에서 이 PC가 조작하는 참가자. 한 화면 플레이는 null */
     private final PlayerId viewer;
 
+    /** 2인 키는 기본값. 테스트와 솔로 화면이 쓴다 */
     public RaidScreenController(JRootPane root, RaidClient client, RaidPanel panel, KeyMap soloKeys, boolean solo,
                                 ControlStyle style, Runnable onMenu, Runnable onRetry) {
-        this(root, client, panel, soloKeys, solo, style, onMenu, onRetry, null);
+        this(root, client, panel, soloKeys, new LocalKeys(), solo, style, onMenu, onRetry);
     }
 
-    private RaidScreenController(JRootPane root, RaidClient client, RaidPanel panel, KeyMap soloKeys, boolean solo,
-                                 ControlStyle style, Runnable onMenu, Runnable onRetry, PlayerId onlineViewer) {
+    /** 한 화면 플레이. 솔로는 {@code soloKeys}, 2인(협동 · 레이스)은 설정의 P1 · P2 키({@code localKeys})를 쓴다 */
+    public RaidScreenController(JRootPane root, RaidClient client, RaidPanel panel, KeyMap soloKeys, LocalKeys localKeys,
+                                boolean solo, ControlStyle style, Runnable onMenu, Runnable onRetry) {
+        this(root, client, panel, soloKeys, localKeys, solo, style, onMenu, onRetry, null);
+    }
+
+    private RaidScreenController(JRootPane root, RaidClient client, RaidPanel panel, KeyMap soloKeys, LocalKeys localKeys,
+                                 boolean solo, ControlStyle style, Runnable onMenu, Runnable onRetry, PlayerId onlineViewer) {
         this.root = Objects.requireNonNull(root, "root");
         this.client = Objects.requireNonNull(client, "client");
         this.panel = Objects.requireNonNull(panel, "panel");
@@ -72,7 +80,8 @@ public final class RaidScreenController implements AutoCloseable {
         this.skipAs = onlineViewer == null ? PlayerId.ONE : onlineViewer;
         this.viewer = onlineViewer;
         this.soloKeys = soloKeys;
-        panel.setGuide(onlineViewer != null ? onlineGuide(soloKeys, null) : guide(solo, soloKeys));
+        BattleKeyMap localBattleKeys = new BattleKeyMap(Objects.requireNonNull(localKeys, "localKeys"));
+        panel.setGuide(onlineViewer != null ? onlineGuide(soloKeys, null) : guide(solo, soloKeys, localBattleKeys));
         // 함께 쓰는 게이지: 온라인 협동은 한 사람만 R을 눌러도 쓰고, 한 화면 협동은 두 사람이 R·Enter를 함께 누른다.
         // 레이스는 게이지가 사람마다 따로다: 한 화면은 P1 R · P2 Enter, 온라인은 내 게이지에만 R
         if (onlineViewer != null) {
@@ -97,7 +106,7 @@ public final class RaidScreenController implements AutoCloseable {
                     }
                 });
             } else if (solo) soloRouter = new SoloInputRouter(root, soloKeys, this::onCommand, this::accepts);
-            else battleRouter = new BattleInputRouter(root, new BattleKeyMap(), this::onCommand, this::accepts);
+            else battleRouter = new BattleInputRouter(root, localBattleKeys, this::onCommand, this::accepts);
             if (onlineViewer == null) {
                 if (solo) installUltimate(KeyEvent.VK_R, soloKeys, this::onUltimateP1);
                 else install(KeyEvent.VK_R, this::onUltimateP1);
@@ -120,8 +129,8 @@ public final class RaidScreenController implements AutoCloseable {
     /** 온라인. 이 PC의 키는 설정의 솔로 키({@code soloKeys})이고 필살은 R. 호스트는 P1, 클라이언트는 P2 */
     public static RaidScreenController online(JRootPane root, RaidClient client, RaidPanel panel, PlayerId viewer,
                                               KeyMap soloKeys, ControlStyle style, Runnable onMenu, Runnable onRetry) {
-        return new RaidScreenController(root, client, panel, Objects.requireNonNull(soloKeys, "soloKeys"), false,
-                style, onMenu, onRetry, viewer);
+        return new RaidScreenController(root, client, panel, Objects.requireNonNull(soloKeys, "soloKeys"), new LocalKeys(),
+                false, style, onMenu, onRetry, viewer);
     }
 
     /** 테스트·결과 버튼이 그 참가자가 고르고 있는 카드를 본다 */
@@ -463,8 +472,8 @@ public final class RaidScreenController implements AutoCloseable {
         extra.clear();
     }
 
-    public static String raceGuide() {
-        BattleKeyMap battle = new BattleKeyMap();
+    /** 한 화면 2인 안내. 키는 설정의 P1 · P2 키 */
+    public static String raceGuide(BattleKeyMap battle) {
         return "P1 " + String.join("  ", battle.playerLines(PlayerId.ONE)) + "  R 필살\n"
                 + "P2 " + String.join("  ", battle.playerLines(PlayerId.TWO)) + "  Enter 필살\n"
                 + battle.sharedLine();
@@ -477,8 +486,8 @@ public final class RaidScreenController implements AutoCloseable {
         return BattleKeyMap.online(soloKeys).guide() + "\n" + ultimate;
     }
 
-    static String guide(boolean solo, KeyMap keys) {
-        if (!solo) return raceGuide() + "\n카드는 좌우 후 하드 드롭";
+    static String guide(boolean solo, KeyMap keys, BattleKeyMap localKeys) {
+        if (!solo) return raceGuide(localKeys) + "\n카드는 좌우 후 하드 드롭";
         KeyMap map = keys == null ? new KeyMap() : keys;
         return Messages.keyName(map, GameAction.MOVE_LEFT) + "/" + Messages.keyName(map, GameAction.MOVE_RIGHT) + " 이동"
                 + " · " + Messages.keyName(map, GameAction.ROTATE) + "/" + Messages.keyName(map, GameAction.ROTATE_CCW) + " 회전"

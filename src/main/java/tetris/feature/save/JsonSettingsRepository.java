@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import tetris.feature.game.Difficulty;
 import tetris.feature.setting.GameAction;
 import tetris.feature.setting.KeyMap;
+import tetris.feature.setting.LocalKeys;
+import tetris.feature.versus.api.PlayerId;
 import tetris.feature.setting.ScreenSize;
 import tetris.feature.setting.Settings;
 import tetris.feature.setting.ControlStyle;
@@ -52,6 +54,12 @@ public class JsonSettingsRepository implements SettingsRepository {
         root.put("bgm", settings.isBgmEnabled());
         ObjectNode keys = root.putObject("keys");
         settings.getKeyMap().codes().forEach((action, keyCode) -> keys.put(action.name(), keyCode));
+        ObjectNode local = root.putObject("localKeys");
+        settings.getLocalKeys().snapshot().forEach((player, map) -> {
+            ObjectNode node = local.putObject(player.name());
+            map.forEach((action, key) -> node.putObject(action.name())
+                    .put("code", key.code()).put("location", key.location()));
+        });
         return file.write(root);
     }
 
@@ -69,6 +77,7 @@ public class JsonSettingsRepository implements SettingsRepository {
         applySfx(root.get("sfx"), settings, warnings);
         applyBgm(root.get("bgm"), settings, warnings);
         applyKeys(root.get("keys"), settings, warnings);
+        applyLocalKeys(root.get("localKeys"), settings, warnings);
         return new LoadResult<>(settings, warnings);
     }
 
@@ -183,6 +192,30 @@ public class JsonSettingsRepository implements SettingsRepository {
         fillMissingModernKeys(codes);
         if (!settings.getKeyMap().tryReplaceAll(codes)) {
             warnings.add("조작키 설정이 올바르지 않아 기본 조작키를 사용합니다.");
+        }
+    }
+
+    /** 한 PC 2인 키. 예전 파일에는 없으므로 없으면 경고 없이 기본값. 누락 · 겹침 · 지정 불가가 하나라도 있으면 두 사람 모두 기본값 */
+    private static void applyLocalKeys(JsonNode node, Settings settings, List<String> warnings) {
+        if (isAbsent(node)) return;
+        Map<PlayerId, Map<GameAction, LocalKeys.Key>> keys = new EnumMap<>(PlayerId.class);
+        try {
+            for (PlayerId player : PlayerId.values()) {
+                JsonNode playerNode = node.get(player.name());
+                if (playerNode == null || !playerNode.isObject()) continue;
+                Map<GameAction, LocalKeys.Key> map = new EnumMap<>(GameAction.class);
+                for (GameAction action : LocalKeys.ACTIONS) {
+                    JsonNode key = playerNode.get(action.name());
+                    if (key == null || !key.path("code").isInt() || !key.path("location").isInt()) continue;
+                    map.put(action, new LocalKeys.Key(key.get("code").asInt(), key.get("location").asInt()));
+                }
+                keys.put(player, map);
+            }
+        } catch (IllegalArgumentException invalidLocation) {
+            keys.clear();
+        }
+        if (!settings.getLocalKeys().tryReplaceAll(keys)) {
+            warnings.add("2인 조작키 설정이 올바르지 않아 기본 2인 조작키를 사용합니다.");
         }
     }
 

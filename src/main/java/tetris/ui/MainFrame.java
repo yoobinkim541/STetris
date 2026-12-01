@@ -625,7 +625,7 @@ public class MainFrame extends JFrame {
     /** 로컬 대전 (S9-B1). 결과는 대전 결과 화면으로만 가고 이름 입력·스코어보드 저장을 거치지 않는다 (R3-NOSCORE) */
     public void startBattle(BattleMode mode) {
         Objects.requireNonNull(mode);
-        var keys = new BattleKeyMap();
+        var keys = new BattleKeyMap(settings.getLocalKeys());
         String label = BattleModes.label(mode);
         BattlePanel panel = prepareBattleScreen(keys, label, mode, null);
         long generation = battleGeneration;
@@ -936,13 +936,13 @@ public class MainFrame extends JFrame {
         addScreen(Screen.RAID, panel);
         showScreen(Screen.RAID);
         raidController = new RaidScreenController(getRootPane(), client, panel, settings.getKeyMap(),
-                mode == RaidMode.SOLO, settings.getControlStyle(),
+                settings.getLocalKeys(), mode == RaidMode.SOLO, settings.getControlStyle(),
                 () -> { if (generation == raidGeneration) {
                     if (mode == RaidMode.SOLO) showSoloMenu();
                     else openBattleModes();
                 } },
                 () -> { if (generation == raidGeneration) startRaid(mode); });
-        if (mode == RaidMode.RACE) panel.setGuide(RaidScreenController.raceGuide());
+        if (mode == RaidMode.RACE) panel.setGuide(RaidScreenController.raceGuide(new BattleKeyMap(settings.getLocalKeys())));
     }
 
     private void startOnlineRaid(tetris.feature.raid.api.RaidClient client, MatchConfig config,
