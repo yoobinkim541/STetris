@@ -23,6 +23,7 @@ public class Settings {
     private boolean sfx = DEFAULT_SFX;
     private boolean bgm = DEFAULT_BGM;
     private final KeyMap keyMap = new KeyMap();
+    private final LocalKeys localKeys = new LocalKeys();
 
     public ScreenSize getScreenSize() {
         return screenSize;
@@ -109,6 +110,11 @@ public class Settings {
         return keyMap;
     }
 
+    /** 한 PC 2인의 P1 · P2 키. 변경은 LocalKeys의 검증 메서드(assign, tryReplaceAll)로만 한다 */
+    public LocalKeys getLocalKeys() {
+        return localKeys;
+    }
+
     /** Reset Settings: 위 항목을 모두 기본값으로 (Scoreboard는 건드리지 않음) */
     public void resetToDefaults() {
         screenSize = DEFAULT_SCREEN_SIZE;
@@ -121,5 +127,6 @@ public class Settings {
         sfx = DEFAULT_SFX;
         bgm = DEFAULT_BGM;
         keyMap.resetToDefaults();
+        localKeys.resetToDefaults();
     }
 }

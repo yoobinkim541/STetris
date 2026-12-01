@@ -16,6 +16,7 @@ import tetris.DevMode;
 import tetris.feature.game.Difficulty;
 import tetris.feature.setting.GameAction;
 import tetris.feature.setting.KeyMap;
+import tetris.feature.setting.LocalKeys;
 import tetris.feature.setting.ScreenSize;
 import tetris.feature.setting.Settings;
 import tetris.feature.setting.ControlStyle;
@@ -33,6 +34,17 @@ public class SettingPanel extends JPanel {
     private static final Item[] ALL_ITEMS = Item.values();
     private static final GameAction[] ACTIONS = GameAction.values();
 
+    /** 조작키 화면에서 바꾸는 키: 혼자 하는 게임(온라인도 같이 씀) · 한 PC 2인의 P1 · P2 */
+    public enum KeyTarget {
+        SOLO(null), P1(tetris.feature.versus.api.PlayerId.ONE), P2(tetris.feature.versus.api.PlayerId.TWO);
+
+        final tetris.feature.versus.api.PlayerId player;
+
+        KeyTarget(tetris.feature.versus.api.PlayerId player) {
+            this.player = player;
+        }
+    }
+
     private final Settings settings;
     private final BooleanSupplier onChanged;
     private final BooleanSupplier onResetScoreboard;
@@ -43,6 +55,7 @@ public class SettingPanel extends JPanel {
     private int selected;            // 지금 보이는 목록에서의 선택
     private int listSelection;       // 하위 화면에 들어가기 전 설정 목록의 선택 (돌아올 때 복원)
     private GameAction capturing;    // 새 키 입력 대기 중인 기능, 없으면 null
+    private KeyTarget keyTarget = KeyTarget.SOLO;
     private KeyEventDispatcher keyCapture;
     private ConfirmDialog confirmDialog;
     private String notice = "";
@@ -92,7 +105,7 @@ public class SettingPanel extends JPanel {
     }
 
     public void moveSelection(int delta) {
-        selected = Theme.cycle(selected, delta, inControlKeys ? ACTIONS.length : items().size());
+        selected = Theme.cycle(selected, delta, inControlKeys ? keyActions().size() : items().size());
         notice = "";
         repaint();
     }
@@ -100,7 +113,7 @@ public class SettingPanel extends JPanel {
     /** Enter: 순환/토글/하위 화면/확인창 */
     public void activateSelected() {
         if (inControlKeys) {
-            beginKeyCapture(ACTIONS[selected]);
+            beginKeyCapture(keyActions().get(selected));
             return;
         }
         notice = "";
@@ -137,6 +150,7 @@ public class SettingPanel extends JPanel {
     public void openControlKeys() {
         listSelection = selected;
         inControlKeys = true;
+        keyTarget = KeyTarget.SOLO;
         selected = 0;
         notice = "";
         repaint();
@@ -160,7 +174,7 @@ public class SettingPanel extends JPanel {
         keyCapture = e -> {
             if (e.getID() == KeyEvent.KEY_PRESSED) {
                 if (e.getKeyCode() == KeyEvent.VK_ESCAPE) cancelKeyCapture();
-                else captureKey(e.getKeyCode());
+                else captureKey(e.getKeyCode(), e.getKeyLocation());
             }
             return true;
         };
@@ -181,18 +195,61 @@ public class SettingPanel extends JPanel {
 
     /** Control Keys: 새 키 입력을 받아 KeyMap.assign 결과에 따라 안내 문구 표시 */
     public void captureKey(int keyCode) {
+        captureKey(keyCode, KeyEvent.KEY_LOCATION_UNKNOWN);
+    }
+
+    /** 새 키 입력. {@code location}은 왼쪽 · 오른쪽 Shift를 가르는 데만 쓴다 (2인 키) */
+    public void captureKey(int keyCode, int location) {
         if (capturing == null) return;
         GameAction action = capturing;
         cancelKeyCapture();
 
-        KeyMap keyMap = settings.getKeyMap();
-        switch (keyMap.assign(action, keyCode)) {
-            case OK -> applyChange(Messages.get("settings.keyChanged"));
-            case UNCHANGED -> notice = "";
-            case RESERVED_KEY -> setNotice(Messages.get("settings.reservedKey"), true);
-            case DUPLICATE -> setNotice(
-                    Messages.format("settings.duplicateKey", Messages.actionName(keyMap.actionOf(keyCode))), true);
+        if (keyTarget == KeyTarget.SOLO) {
+            KeyMap keyMap = settings.getKeyMap();
+            switch (keyMap.assign(action, keyCode)) {
+                case OK -> applyChange(Messages.get("settings.keyChanged"));
+                case UNCHANGED -> notice = "";
+                case RESERVED_KEY -> setNotice(Messages.get("settings.reservedKey"), true);
+                case DUPLICATE -> setNotice(
+                        Messages.format("settings.duplicateKey", Messages.actionName(keyMap.actionOf(keyCode))), true);
+            }
+        } else {
+            LocalKeys local = settings.getLocalKeys();
+            switch (local.assign(keyTarget.player, action, keyCode, location)) {
+                case OK -> applyChange(Messages.get("settings.keyChanged"));
+                case UNCHANGED -> notice = "";
+                case RESERVED_KEY -> setNotice(Messages.get("settings.reservedKey"), true);
+                case DUPLICATE -> setNotice(Messages.format("settings.duplicateKey",
+                        ownerName(local.ownerOf(keyCode, location))), true);
+            }
         }
+        repaint();
+    }
+
+    private static String ownerName(LocalKeys.Owner owner) {
+        if (owner == null || owner.equals(LocalKeys.Owner.COMMON)) return Messages.get("settings.commonKey");
+        return (owner.player() == tetris.feature.versus.api.PlayerId.ONE ? "P1 " : "P2 ") + Messages.actionName(owner.action());
+    }
+
+    /** 조작키 화면이 지금 보여 주는 키 (혼자 · 2인 P1 · 2인 P2) */
+    public KeyTarget keyTarget() {
+        return keyTarget;
+    }
+
+    /** 지금 대상에서 바꿀 수 있는 기능. 2인은 일시정지 · 나가기가 공통이라 빠진다 */
+    private List<GameAction> keyActions() {
+        return keyTarget == KeyTarget.SOLO ? List.of(ACTIONS) : LocalKeys.ACTIONS;
+    }
+
+    private void changeKeyTarget(int delta) {
+        KeyTarget[] targets = KeyTarget.values();
+        selectKeyTarget(targets[Theme.cycle(keyTarget.ordinal(), delta, targets.length)]);
+    }
+
+    private void selectKeyTarget(KeyTarget target) {
+        keyTarget = target;
+        selected = Math.min(selected, keyActions().size() - 1);
+        notice = "";
         repaint();
     }
 
@@ -210,7 +267,10 @@ public class SettingPanel extends JPanel {
 
     /** ←/→: 선택한 항목이 순환형일 때만 값을 바꾼다. 설정 목록에서만 */
     public void changeValue(int delta) {
-        if (inControlKeys) return;
+        if (inControlKeys) {
+            changeKeyTarget(delta);
+            return;
+        }
         notice = "";
         switch (items().get(selected)) {
             case SCREEN_SIZE -> changeScreenSize(delta);
@@ -343,6 +403,7 @@ public class SettingPanel extends JPanel {
         int guideReserve = Math.max(44, unit * 3);
         int noticeReserve = notice.isEmpty() ? 16 : unit * 3;
         int minTop = ((titleBaseline + pad * 2) / 8) * 8;
+        if (inControlKeys) minTop = paintKeyTargetTabs(g2, minTop, pad, unit, w);
         int availH = Math.max(rowH * 4, h - minTop - guideReserve - noticeReserve);
         if (rows.size() * rowH > availH) {
             rowH = Math.max(30, availH / Math.max(1, rows.size()));
@@ -425,7 +486,7 @@ public class SettingPanel extends JPanel {
     }
 
     private void hoverHit(String id) {
-        if (capturing != null || confirmDialog != null || id == null) return;
+        if (capturing != null || confirmDialog != null || id == null || id.startsWith("tab:")) return;
         int index = hitIndex(id);
         if (index >= 0 && index != selected) {
             selected = index;
@@ -442,6 +503,11 @@ public class SettingPanel extends JPanel {
         if (confirmDialog != null || id == null) return;
         if ("back".equals(id)) {
             back();
+            return;
+        }
+        if (id.startsWith("tab:")) {
+            int tab = hitIndex(id);
+            if (tab >= 0 && tab < KeyTarget.values().length) selectKeyTarget(KeyTarget.values()[tab]);
             return;
         }
         int index = hitIndex(id);
@@ -490,11 +556,48 @@ public class SettingPanel extends JPanel {
         return rows;
     }
 
+    /**
+     * 조작키 화면 위쪽의 혼자 · 2인 P1 · 2인 P2 탭. 2인이면 공통 키를 한 줄로 알린다.
+     * 돌려주는 값: 그 아래 줄 목록이 시작할 y
+     */
+    private int paintKeyTargetTabs(Graphics2D g2, int top, int pad, int unit, int w) {
+        KeyTarget[] targets = KeyTarget.values();
+        int tabH = Math.max(30, Math.min(40, unit * 2));
+        int gap = pad * 2;
+        int tabW = Math.max(96, Math.min(200, (w - pad * 8 - gap * (targets.length - 1)) / targets.length));
+        int x = (w - (tabW * targets.length + gap * (targets.length - 1))) / 2;
+        int font = Math.max(13, Math.min(16, unit));
+        for (int i = 0; i < targets.length; i++) {
+            Rectangle tab = new Rectangle(x + i * (tabW + gap), top, tabW, tabH);
+            boolean on = targets[i] == keyTarget;
+            tetris.ui.theme.UiKit.paintButton(g2, on, tab.x, tab.y, tab.width, tab.height,
+                    settings.isColorBlindMode(), on ? tetris.ui.theme.UiKit.pulse() : 0f);
+            String label = Messages.get("settings.keyTarget." + targets[i].name());
+            g2.setFont(Theme.font(label, font, on));
+            g2.setColor(on ? Color.WHITE : new Color(0xB8C7E0));
+            tetris.ui.theme.UiKit.drawInBox(g2, label, tab, tetris.ui.theme.UiKit.Align.CENTER);
+            hits.add("tab:" + i, tab);
+        }
+        int next = top + tabH + pad;
+        if (keyTarget != KeyTarget.SOLO) {
+            String common = Messages.get("settings.localCommon");
+            int size = Math.max(12, Math.min(14, unit * 3 / 4));
+            g2.setFont(Theme.font(common, size, false));
+            g2.setColor(new Color(0xB8C7E0));
+            tetris.ui.theme.UiKit.drawInBox(g2, common, new Rectangle(pad * 4, next, w - pad * 8, size + pad),
+                    tetris.ui.theme.UiKit.Align.CENTER);
+            next += size + pad;
+        }
+        return ((next + pad + 7) / 8) * 8;
+    }
+
     private List<String[]> keyRows() {
         List<String[]> rows = new ArrayList<>();
-        KeyMap keyMap = settings.getKeyMap();
-        for (GameAction action : ACTIONS) {
-            String key = action == capturing ? "…" : Messages.keyName(keyMap, action);
+        for (GameAction action : keyActions()) {
+            String key;
+            if (action == capturing) key = "…";
+            else if (keyTarget == KeyTarget.SOLO) key = Messages.keyName(settings.getKeyMap(), action);
+            else key = tetris.ui.versus.BattleKeyMap.keyLabel(settings.getLocalKeys().keyOf(keyTarget.player, action));
             rows.add(new String[] {Messages.actionName(action), key});
         }
         return rows;

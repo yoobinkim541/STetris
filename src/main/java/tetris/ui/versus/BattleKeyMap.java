@@ -4,6 +4,7 @@ import java.awt.event.KeyEvent;
 import java.util.*;
 import tetris.feature.setting.GameAction;
 import tetris.feature.setting.KeyMap;
+import tetris.feature.setting.LocalKeys;
 import tetris.feature.versus.api.PlayerId;
 
 /** Separate in-memory versus keys; never reads or overwrites single-player settings. */
@@ -33,22 +34,16 @@ public final class BattleKeyMap {
         public Target { Objects.requireNonNull(playerId); Objects.requireNonNull(action); }
     }
     private final Map<Target, Binding> keys = new LinkedHashMap<>();
-    /** 로컬 2인: 왼쪽 보드(P1)는 WASD 쪽, 오른쪽 보드(P2)는 방향키. 공통 P/Esc */
+    /** 로컬 2인 기본 키: 왼쪽 보드(P1)는 WASD 쪽, 오른쪽 보드(P2)는 방향키. 공통 P/Esc */
     public BattleKeyMap() {
-        put(PlayerId.ONE, GameAction.MOVE_LEFT, KeyEvent.VK_A);
-        put(PlayerId.ONE, GameAction.MOVE_RIGHT, KeyEvent.VK_D);
-        put(PlayerId.ONE, GameAction.SOFT_DROP, KeyEvent.VK_S);
-        put(PlayerId.ONE, GameAction.ROTATE, KeyEvent.VK_W);
-        put(PlayerId.ONE, GameAction.ROTATE_CCW, KeyEvent.VK_E);
-        put(PlayerId.ONE, GameAction.HARD_DROP, KeyEvent.VK_F);
-        put(PlayerId.ONE, GameAction.HOLD, KeyEvent.VK_G);
-        put(PlayerId.TWO, GameAction.MOVE_LEFT, KeyEvent.VK_LEFT);
-        put(PlayerId.TWO, GameAction.MOVE_RIGHT, KeyEvent.VK_RIGHT);
-        put(PlayerId.TWO, GameAction.SOFT_DROP, KeyEvent.VK_DOWN);
-        put(PlayerId.TWO, GameAction.ROTATE, KeyEvent.VK_UP);
-        put(PlayerId.TWO, GameAction.ROTATE_CCW, KeyEvent.VK_SLASH); // 노트북에는 오른쪽 Ctrl이 없는 경우가 많다
-        put(PlayerId.TWO, GameAction.HARD_DROP, KeyEvent.VK_SPACE);
-        put(PlayerId.TWO, GameAction.HOLD, Binding.right(KeyEvent.VK_SHIFT));
+        this(new LocalKeys());
+    }
+
+    /** 로컬 2인: 설정 → 조작키의 P1 · P2 키. 일시정지 P · 나가기 Esc는 공통 */
+    public BattleKeyMap(LocalKeys local) {
+        Objects.requireNonNull(local, "local");
+        local.snapshot().forEach((player, map) -> map.forEach((action, key) ->
+                put(player, action, new Binding(key.code(), key.location()))));
         keys.put(new Target(PlayerId.ONE, GameAction.PAUSE), Binding.any(KeyEvent.VK_P));
         keys.put(new Target(PlayerId.ONE, GameAction.QUIT), Binding.any(KeyEvent.VK_ESCAPE));
     }
@@ -133,7 +128,7 @@ public final class BattleKeyMap {
         return keyLabel(binding(player, action));
     }
 
-    /** 화면에 쓸 키 이름. 방향키는 화살표로, 오른쪽 Shift처럼 위치가 정해진 키는 위치를 붙인다 */
+    /** 화면에 쓸 키 이름. 방향키는 화살표로, 왼쪽 · 오른쪽 Shift처럼 위치가 정해진 키는 위치를 붙인다 */
     public static String keyLabel(int code) {
         return keyLabel(Binding.any(code));
     }
@@ -146,10 +141,20 @@ public final class BattleKeyMap {
             case KeyEvent.VK_DOWN -> "↓";
             case KeyEvent.VK_ESCAPE -> "Esc";
             case KeyEvent.VK_SLASH -> "/";
+            case KeyEvent.VK_PERIOD -> ".";
+            case KeyEvent.VK_COMMA -> ",";
+            case KeyEvent.VK_SEMICOLON -> ";";
+            case KeyEvent.VK_QUOTE -> "'";
             default -> KeyEvent.getKeyText(binding.code());
         };
         if (binding.location() == KeyEvent.KEY_LOCATION_RIGHT) return "오른쪽 " + name;
+        if (binding.location() == KeyEvent.KEY_LOCATION_LEFT) return "왼쪽 " + name;
         return name;
+    }
+
+    /** 설정 화면 등에서 쓰는 2인 키 이름 */
+    public static String keyLabel(LocalKeys.Key key) {
+        return keyLabel(new Binding(key.code(), key.location()));
     }
 
     /** 보드 옆에 크게 쓰는 한 사람의 키 안내. 한 줄이 짧아 작은 창에서도 읽힌다 */
