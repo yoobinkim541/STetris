@@ -14,7 +14,8 @@ public enum Difficulty {
     NORMAL(10, 100, 300),
     HARD(8, 120, 250);
 
-    private static final int OTHER_WEIGHT = 10;
+    private static final int OTHER_WEIGHT = 10; //하드코딩 되어 있으므로 나중에 다른 값과 연동하는 코드 추가해야 한다.
+    //TODO. Map<Enum, struct> 만들어서 OTHER_WEIGHT 기반으로 iweight 능동적으로 반영되도록 수정 필요
 
     private final int iWeight;
     private final int levelStepMillis;
